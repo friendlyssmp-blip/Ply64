@@ -24,8 +24,10 @@ Migrations need admin access. Two ways:
    ```
 
 2. Manual. Open **SQL Editor** in the dashboard and run each file in
-   `supabase/migrations/` in order (first `20261220000001_profiles.sql`,
-   then `20261220000002_security.sql`). Then set in **Authentication >
+   `supabase/migrations/` in order (`20261220000001_profiles.sql`,
+   `20261220000002_security.sql`, `20261220000003_security_fixes.sql`).
+   Only run a file that has not been applied yet: the first two are not
+   idempotent. Then set in **Authentication >
    URL Configuration**:
    - Site URL: `http://127.0.0.1:5173` for development (set the final
      web URL in Phase 11).
