@@ -1,0 +1,7 @@
+{
+  "name": "@ply64/app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Ply64 React application used by the web and desktop targets.",
+  "license": "GPL-3.0-or-later"
+}

@@ -1,0 +1,19 @@
+# gitleaks configuration for Ply64.
+# Docs: https://github.com/gitleaks/gitleaks
+# The default rule set already covers common credentials, private keys
+# and tokens. Local additions go below.
+
+title = "Ply64 secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ply64 safe paths and placeholder values"
+paths = [
+  '''^LICENSE$''',
+  '''^docs/THIRD_PARTY_LICENSES\.md$''',
+]
+regexes = [
+  '''SHA256:crxJxY6UWHGq71l1YOL\+RwsQ1t8BaYkHcYBlINNcb2s''',
+]

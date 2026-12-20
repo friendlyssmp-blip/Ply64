@@ -1,0 +1,7 @@
+{
+  "name": "@ply64/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web and PWA entry for Ply64 (Vite).",
+  "license": "GPL-3.0-or-later"
+}

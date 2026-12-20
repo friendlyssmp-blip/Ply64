@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ply64 pre-commit hook: block commits that contain secrets.
+set -e
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks is not installed. It is required for commits."
+  echo "Install it from https://github.com/gitleaks/gitleaks#installing"
+  echo "Windows: winget install Gitleaks.Gitleaks"
+  exit 1
+fi
+
+gitleaks git --pre-commit --staged --no-banner --redact

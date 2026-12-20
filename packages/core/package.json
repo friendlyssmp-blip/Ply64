@@ -1,0 +1,7 @@
+{
+  "name": "@ply64/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure TypeScript logic for Ply64: rules wrapper, Glicko-2, matchmaking, friend codes, bots, validators, shared types.",
+  "license": "GPL-3.0-or-later"
+}

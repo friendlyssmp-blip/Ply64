@@ -1,0 +1,24 @@
+{
+  "name": "ply64",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ply64 - a free chess app for Windows and the web.",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/friendlyssmp-blip/Ply64.git"
+  },
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "secret:scan": "gitleaks git --no-banner --redact",
+    "secret:scan:staged": "gitleaks git --pre-commit --staged --no-banner --redact"
+  }
+}
