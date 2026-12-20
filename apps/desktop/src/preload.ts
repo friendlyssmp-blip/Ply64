@@ -15,6 +15,15 @@ const bridge = {
       ipcRenderer.removeListener("window:maximized", listener);
     };
   },
+  getInitialAuthCallback: (): Promise<string | null> =>
+    ipcRenderer.invoke("auth:get-initial-callback") as Promise<string | null>,
+  onAuthCallback: (callback: (url: string) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, url: string) => callback(url);
+    ipcRenderer.on("auth:callback", listener);
+    return () => {
+      ipcRenderer.removeListener("auth:callback", listener);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld("ply64", bridge);

@@ -27,6 +27,8 @@
     "hooks:install": "node scripts/install-hooks.mjs",
     "secret:scan": "gitleaks git --no-banner --redact",
     "secret:scan:staged": "gitleaks git --pre-commit --staged --no-banner --redact",
+    "db:apply": "node scripts/supabase-apply.mjs",
+    "test:rls": "node scripts/rls-test.mjs",
     "node_modules:relocate": "node scripts/link-node-modules.mjs"
   },
   "devDependencies": {

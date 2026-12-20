@@ -19,6 +19,10 @@ const APP_ID = "com.ply64.app";
 const MIN_WIDTH = 960;
 const MIN_HEIGHT = 640;
 
+// Deep link used by OAuth and e-mail links: ply64://auth/callback?code=...
+const AUTH_PROTOCOL = "ply64";
+const AUTH_CALLBACK_PREFIX = `${AUTH_PROTOCOL}://auth/callback`;
+
 // Production pages are served from a private app:// origin instead of file://.
 // A real origin lets the Web Worker and WebAssembly engine load under the
 // strict CSP and keeps the same behaviour as the web build.
@@ -61,6 +65,36 @@ interface WindowState {
 const DEFAULT_WINDOW_STATE: WindowState = { width: 1280, height: 840, isMaximized: false };
 
 let mainWindow: BrowserWindow | null = null;
+let pendingAuthCallback: string | null = null;
+
+function findAuthCallback(argv: readonly string[]): string | null {
+  return argv.find((arg) => arg.startsWith(AUTH_CALLBACK_PREFIX)) ?? null;
+}
+
+/** Forwards a deep link URL to the renderer, or keeps it until the page asks. */
+function handleAuthCallback(url: string | null): void {
+  if (!url) return;
+  const win = mainWindow;
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) {
+    win.webContents.send("auth:callback", url);
+    return;
+  }
+  pendingAuthCallback = url;
+}
+
+function registerAuthProtocol(): void {
+  try {
+    if (process.defaultApp && process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient(AUTH_PROTOCOL, process.execPath, [
+        path.resolve(process.argv[1] ?? "."),
+      ]);
+    } else {
+      app.setAsDefaultProtocolClient(AUTH_PROTOCOL);
+    }
+  } catch {
+    // Protocol registration is best effort (for example on locked-down systems).
+  }
+}
 
 function windowStatePath(): string {
   return path.join(app.getPath("userData"), "window-state.json");
@@ -257,6 +291,12 @@ function registerIpc(): void {
     if (!isTrustedSender(event)) return { version: "", electron: "" };
     return { version: app.getVersion(), electron: process.versions.electron };
   });
+  ipcMain.handle("auth:get-initial-callback", (event) => {
+    if (!isTrustedSender(event)) return null;
+    const url = pendingAuthCallback;
+    pendingAuthCallback = null;
+    return url;
+  });
 }
 
 app.setName("Ply64");
@@ -267,13 +307,23 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, argv) => {
+    handleAuthCallback(findAuthCallback(argv));
     const win = mainWindow;
     if (!win) return;
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
   });
+
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    handleAuthCallback(url.startsWith(AUTH_CALLBACK_PREFIX) ? url : null);
+  });
+
+  // Windows and Linux pass the deep link as an argument on launch.
+  pendingAuthCallback = findAuthCallback(process.argv);
+  registerAuthProtocol();
 
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);

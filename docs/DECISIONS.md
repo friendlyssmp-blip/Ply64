@@ -355,3 +355,129 @@ Each entry states the context, the decision and the consequence.
 - **Limit:** This is a small sample on the dev PC, not a full tournament
   or a test on the low-end reference PC.
 
+## D-026 Supabase wiring and environment values
+
+- **Decision:** The app reads `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+  (publishable key works too), `VITE_TURNSTILE_SITE_KEY` and
+  `VITE_WEB_BASE_URL` from the repository root `.env.local` (ignored by
+  Git). Vite uses `envDir: "../../"` so web and desktop builds share it.
+- **CSP:** `connect-src` adds the exact Supabase origin (`https://` and
+  `wss://` derived from `VITE_SUPABASE_URL`), `https://api.pwnedpasswords.com`
+  and `https://challenges.cloudflare.com`; `script-src` and `frame-src`
+  add Cloudflare Turnstile. No wildcard host is allowed.
+- **Secrets:** the service/secret key never reaches the client. It is only
+  stored locally in `.env.local` for admin scripts and RLS tests, or later
+  in Edge Function secrets.
+
+## D-027 Phase 4 data model and rules
+
+- **Tables:** `profiles`, `phone_numbers`, `login_events`,
+  `trusted_devices`, `session_trust`, `mfa_checks`, `recovery_codes`,
+  `recovery_attempts`. Every table has RLS. Only `profiles` has direct
+  owner read/update policies; private security tables have no write
+  policies and are only reachable through security definer RPCs.
+- **Public data:** the `public_profiles` view exposes id, username,
+  display name, avatar, country and join date only. Private profile rows
+  are readable by their owner only.
+- **Sign-up trigger:** `handle_new_user` creates the profile from sign-up
+  metadata. Username rules (3-20 chars `[A-Za-z0-9_-]`, reserved names,
+  basic profanity list) are enforced in SQL as well as in `@ply64/core`.
+  A taken username falls back to a `player_<id>` name.
+- **Age rules:** birth date is optional; player must be 13+. Players
+  under 18 keep `chat_enabled = false` (enforced by a trigger too).
+- **Deletion:** `request_account_deletion` marks
+  `deletion_requested_at` (14-day grace, cancellable). The final purge is
+  scheduled for Phase 10.
+
+## D-028 Second factor, fresh checks and trusted devices
+
+- **TOTP:** Supabase MFA (TOTP) with QR rendered locally from the otpauth
+  URI (`qrcode` package); manual key shown too. A user with a verified
+  TOTP factor must reach `aal2` or use a trusted device before account
+  data loads; otherwise the app shows the TOTP gate screen.
+- **Elevation helper:** `is_elevated()` = no verified TOTP, or `aal2`,
+  or the current session is recorded in `session_trust`. Sensitive
+  reads (phone, sessions, trusted devices, login history) require it.
+- **Fresh check:** `fresh_mfa()` = no TOTP, or a TOTP code was verified
+  in the last 10 minutes (`mfa_checks`, written by `record_mfa_check`
+  from an `aal2` session). The Security and Privacy panels and the
+  password/email/deletion actions show a TOTP prompt when needed.
+- **Recovery codes:** 10 single-use codes (12 Crockford base32 chars,
+  about 60 bits). Only SHA-256 hashes are stored. `redeem_recovery_code`
+  is rate limited (8 attempts per 15 minutes), consumes the code, then
+  removes the TOTP factor, remaining codes, trusted devices and other
+  sessions. The user re-enrolls 2FA afterwards.
+- **Trusted device:** after a successful TOTP check the client can mint
+  a random token (30 days). Only its SHA-256 hash is stored
+  (`trusted_devices`); the raw token stays in local storage. Signing in
+  on that device calls `claim_trusted_device`, which records the current
+  session in `session_trust`.
+- **Password change:** goes through `change_password` (security definer,
+  pgcrypto bcrypt), which checks the current password, requires a fresh
+  MFA check, writes the new hash and revokes other sessions. The HIBP
+  check and strength meter run on the client before the call.
+  **Email change** uses `supabase.auth.updateUser` behind the same fresh
+  check UI.
+
+## D-029 Phone field without storing the number
+
+- **Decision:** The optional phone field stores only a SHA-256 hash
+  (for future opt-in friend matching) and a masked tail, plus a country
+  prefix and `verified = false`. The raw number is never stored (this
+  is stronger than the encrypted value the data model sketched).
+- **Verifier:** `PhoneVerifier` interface with `NoopVerifier` active
+  (Section 7.3). No SMS is sent.
+
+## D-030 Turnstile and password breach checks
+
+- **Turnstile:** `TurnstileWidget` loads Cloudflare Turnstile only when
+  `VITE_TURNSTILE_SITE_KEY` is set, on sign-up, password reset and
+  sign-in after 3 failures. The token goes to Supabase Auth as
+  `captchaToken`; the Turnstile secret is configured in the Supabase
+  dashboard (Attack Protection), never in the client.
+- **HIBP:** `checkPasswordBreached` sends only the 5-character SHA-1
+  prefix (k-anonymity, `Add-Padding: true`). If the API is offline the
+  check fails open and the UI says so in a note. A local strength meter
+  gives immediate feedback.
+
+## D-031 Desktop deep links for OAuth and e-mail links
+
+- **Decision:** OAuth (PKCE) and e-mail links redirect to
+  `ply64://auth/callback` on desktop and to the web base URL on web.
+  Electron registers the `ply64` protocol, forwards the URL from
+  `second-instance` / launch arguments (or `open-url` on macOS) to the
+  renderer, and the renderer exchanges the `?code=` with the PKCE
+  verifier stored in its local storage.
+- **Web:** `captureAuthCallbackFromUrl()` reads `?code=`, hash tokens
+  or errors before the hash router starts and cleans the URL.
+- **Recovery links:** a short-lived local flag set when a reset is
+  requested opens `/auth/reset-password` after the link is verified.
+
+## D-032 Auth gating and recovery handling
+
+- **Global gate:** when a signed-in user has a verified TOTP factor and
+  the session is not elevated, the whole app is replaced by the TOTP
+  challenge (`MfaGateScreen`), which offers recovery code entry and
+  “Trust this device for 30 days”.
+- **Fresh checks:** `MfaChallengeForm mode="fresh"` is reused by the
+  Security and Privacy panels and by the account password/email/delete
+  actions through `FreshMfaDialog`.
+- **Guest mode:** without an account the app works as before (bots,
+  local games, legal pages); account tabs show sign-in prompts.
+
+## D-033 Legal text
+
+- **Decision:** Terms of Service (`/terms`) and Privacy Policy
+  (`/privacy`) are plain English sections in
+  `packages/app/src/content/legal.ts`, easy to edit before release.
+
+## D-034 Bundle size after adding the Supabase client
+
+- **Observation:** The initial JS chunk grew from 94.3 kB to 159.5 kB
+  gzip (540.7 kB raw) because `@supabase/supabase-js` loads at start to
+  restore the session. To limit the growth, account validators
+  (zod + libphonenumber-js) moved to the `@ply64/core/validators`
+  subpath and the MFA gate screen is lazy-loaded. Account pages, the
+  security panels and legal texts are separate lazy chunks.
+  Lighthouse is re-measured in Phase 10/11.
+

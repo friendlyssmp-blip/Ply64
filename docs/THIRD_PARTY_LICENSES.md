@@ -21,6 +21,12 @@ before it is added to the product.
 | chess.js | 1.4.0 | Chess rules (client now, server later). Author Jeff Hlywa | BSD-2-Clause (verified from `node_modules/chess.js/LICENSE`) | https://github.com/jhlywa/chess.js |
 | Stockfish.js Lite 19 (single-threaded WASM) | 19.0.2 | Chess engine for bots and hints. Vendored files: `apps/web/public/engine/stockfish-19-lite-single.js` (SHA-256 `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c`) and `stockfish-19-lite-single.wasm` (SHA-256 `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de`). License text shipped in `apps/web/public/engine/LICENSE-stockfish.txt` | GPL-3.0 (verified from the `stockfish` 19.0.2 package metadata and `Copying.txt`) | https://github.com/nmrugg/stockfish.js , https://github.com/official-stockfish/Stockfish |
 | lichess-org/chess-openings | data set, master branch commit `48a8c0e733facfdc9a3723fe882e51ec28014074` | Opening book data, reduced by `scripts/build-opening-book.mjs` into `packages/app/src/data/openingBook.json` | CC0-1.0 (public domain dedication, verified from the repository README and GitHub license metadata) | https://github.com/lichess-org/chess-openings |
+| Supabase JS client (`@supabase/supabase-js`, with `@supabase/auth-js`, `postgrest-js`, `realtime-js`, `storage-js`, `functions-js`) | 2.120.1 | Auth, REST and RPC client (browser and desktop) | MIT (verified from the package metadata) | https://github.com/supabase/supabase-js |
+| Zod | 4.6.7 | Input validation for account forms | MIT (verified from the package metadata) | https://github.com/colinhacks/zod |
+| libphonenumber-js | 1.13.19 | Phone number parsing, E.164 and country codes | MIT (verified from the package metadata) | https://github.com/catamphetamine/libphonenumber-js |
+| qrcode | 1.5.4 | Renders the TOTP setup QR code locally | MIT (verified from the package metadata) | https://github.com/soldair/node-qrcode |
+| Cloudflare Turnstile | hosted widget, loaded only when `VITE_TURNSTILE_SITE_KEY` is set | Bot protection on sign-up, reset and failed sign-in | Service terms (free tier) | https://developers.cloudflare.com/turnstile/ |
+| Have I Been Pwned Pwned Passwords API | hosted API, k-anonymity range endpoint | Password breach check | API terms (free, no key) | https://haveibeenpwned.com/API/v3 |
 
 ### Build and development tools (not shipped in the product)
 
@@ -41,12 +47,12 @@ before it is added to the product.
 | cross-env | 10.1.0 | MIT | https://github.com/kentcdodds/cross-env |
 | globals | 17.15.0 | MIT | https://github.com/sindresorhus/globals |
 | gitleaks | 8.30.1 | MIT | https://github.com/gitleaks/gitleaks |
+| @types/qrcode | 1.5.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 
 ## Components planned (verify at integration)
 
 | Component | Use | License (to verify) | Source | Status |
 | --- | --- | --- | --- | --- |
-| Supabase JS client | Backend client | MIT (verify) | https://github.com/supabase/supabase-js | Planned, Phase 4. |
 | Lichess puzzle database | Puzzles | CC0 | https://database.lichess.org/ | Planned, Phase 9. |
 | electron-builder | Windows installer and portable build | MIT (verify) | https://github.com/electron-userland/electron-builder | Planned, Phase 11. |
 | electron-updater | Auto-update | MIT (verify) | https://github.com/electron-userland/electron-builder | Planned, Phase 11. |

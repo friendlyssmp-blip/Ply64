@@ -15,6 +15,10 @@ export interface DesktopBridge {
   isMaximized(): Promise<boolean>;
   getAppInfo(): Promise<DesktopAppInfo>;
   onMaximizeChange(callback: (maximized: boolean) => void): () => void;
+  /** ply64:// deep link URL passed when the app was launched, if any. */
+  getInitialAuthCallback(): Promise<string | null>;
+  /** Receives ply64://auth/callback URLs while the app runs. */
+  onAuthCallback(callback: (url: string) => void): () => void;
 }
 
 declare global {

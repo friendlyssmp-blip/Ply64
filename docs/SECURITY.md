@@ -35,7 +35,21 @@ desktop bundle or the logs.
 - Supabase Edge Function secrets (server side only)
 - Netlify or Cloudflare environment variables
 - GitHub Actions encrypted secrets
-- The local `.env.local` file (ignored by Git)
+- The local `.env.local` file at the repository root (ignored by Git)
+- Supabase dashboard settings (Turnstile secret under Attack Protection,
+  Google OAuth client secret under Providers)
+
+Phase 4 notes:
+
+- `VITE_SUPABASE_ANON_KEY` accepts the anon public key or the new
+  publishable key (`sb_publishable_...`). Both are public by design.
+- The service/secret key may sit in `.env.local` as
+  `SUPABASE_SERVICE_ROLE_KEY` for local admin scripts and RLS tests only.
+  It must never be exposed in the app, a `VITE_` variable or Git.
+- `SUPABASE_ACCESS_TOKEN` (personal access token for the Supabase
+  dashboard API) also stays in `.env.local` or in the CLI login store.
+- `TURNSTILE_SECRET_KEY` and `GOOGLE_OAUTH_CLIENT_SECRET` go into the
+  Supabase dashboard, not into the app build.
 
 If the app needs a third-party API that requires a secret, call it
 through a small free proxy (Supabase Edge Function or Cloudflare Worker).

@@ -10,8 +10,9 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { cn, Logo } from "@ply64/ui";
+import { Avatar, cn, Logo } from "@ply64/ui";
 import { en } from "../../strings/en";
+import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
 
 const NAV_ITEMS = [
@@ -23,6 +24,36 @@ const NAV_ITEMS = [
   { to: "/profile", label: en.nav.profile, icon: UserRound },
   { to: "/settings", label: en.nav.settings, icon: Settings },
 ] as const;
+
+function AccountLink({ collapsed }: { collapsed: boolean }) {
+  const status = useAuthStore((state) => state.status);
+  const profile = useAuthStore((state) => state.profile);
+
+  if (status === "loading" || status === "unconfigured") return null;
+  const signedIn = status === "signed_in" && profile !== null;
+  const label = signedIn ? profile.username : en.auth.signIn.title;
+
+  return (
+    <div className="border-t border-border p-3">
+      <Link
+        to={signedIn ? "/profile" : "/auth/sign-in"}
+        title={collapsed ? label : undefined}
+        className={cn(
+          "flex min-h-11 items-center gap-3 rounded-[var(--radius)] px-3 text-sm font-semibold text-text-2 transition-colors duration-[var(--duration-fast)] hover:bg-bg-2 hover:text-text-1",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        {signedIn ? (
+          <Avatar name={profile.display_name || profile.username} size="sm" />
+        ) : (
+          <UserRound size={20} aria-hidden="true" className="shrink-0" />
+        )}
+        <span className={cn("truncate", collapsed && "sr-only")}>{label}</span>
+      </Link>
+    </div>
+  );
+}
 
 /** Desktop and web sidebar. Collapses from 220 px to 64 px (icons only). */
 export function Sidebar() {
@@ -76,6 +107,8 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
+
+      <AccountLink collapsed={collapsed} />
 
       <div className="border-t border-border p-3">
         <button

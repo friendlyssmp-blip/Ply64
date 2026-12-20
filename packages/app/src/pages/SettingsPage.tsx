@@ -1,7 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Laptop, Moon, Sun, type LucideIcon } from "lucide-react";
 import { Card, Chip, EmptyState, Tabs } from "@ply64/ui";
 import { PageHeader } from "../components/PageHeader";
+import { AccountPanel } from "../components/account/AccountPanel";
+import { PrivacyPanel } from "../components/account/PrivacyPanel";
+import { SecurityPanel } from "../components/security/SecurityPanel";
 import { Piece } from "../board/pieces";
 import {
   ANIMATION_SPEEDS,
@@ -44,15 +48,24 @@ const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; icon: Lucid
   { mode: "system", label: en.settings.appearance.system, icon: Laptop },
 ];
 
-const EMPTY_SECTION_TEXT: Record<
-  "account" | "security" | "privacy" | "notifications",
-  { title: string; description: string }
-> = {
-  account: en.settings.account,
-  security: en.settings.security,
-  privacy: en.settings.privacy,
+const EMPTY_SECTION_TEXT: Record<"notifications", { title: string; description: string }> = {
   notifications: en.settings.notifications,
 };
+
+const ALL_SECTIONS: readonly SectionId[] = [
+  "account",
+  "security",
+  "appearance",
+  "board",
+  "sound",
+  "privacy",
+  "notifications",
+  "desktop",
+];
+
+function isSectionId(value: string | null): value is SectionId {
+  return value !== null && (ALL_SECTIONS as readonly string[]).includes(value);
+}
 
 function OptionRow({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -76,8 +89,13 @@ function ToggleChip({ on, label, onClick }: { on: boolean; label: string; onClic
 
 export default function SettingsPage() {
   const bridge = getDesktopBridge();
-  const [section, setSection] = useState<SectionId>("appearance");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [appInfo, setAppInfo] = useState<DesktopAppInfo | null>(null);
+  const requestedTab = searchParams.get("tab");
+  const requestedSection: SectionId = isSectionId(requestedTab) ? requestedTab : "appearance";
+  const setSection = (id: SectionId) => {
+    setSearchParams({ tab: id }, { replace: true });
+  };
   const themeMode = useThemeStore((state) => state.mode);
   const setThemeMode = useThemeStore((state) => state.setMode);
   const boardSettings = useBoardStore();
@@ -87,7 +105,7 @@ export default function SettingsPage() {
   const availableSections: readonly SectionId[] = bridge
     ? [...BASE_SECTIONS, "desktop"]
     : BASE_SECTIONS;
-  const activeSection = availableSections.includes(section) ? section : "appearance";
+  const activeSection = availableSections.includes(requestedSection) ? requestedSection : "appearance";
 
   useEffect(() => {
     if (activeSection !== "desktop" || !bridge) return;
@@ -351,14 +369,15 @@ export default function SettingsPage() {
           </Card>
         ) : null}
 
-        {activeSection !== "appearance" &&
-        activeSection !== "board" &&
-        activeSection !== "sound" &&
-        activeSection !== "desktop" ? (
+        {activeSection === "account" ? <AccountPanel /> : null}
+        {activeSection === "security" ? <SecurityPanel /> : null}
+        {activeSection === "privacy" ? <PrivacyPanel /> : null}
+
+        {activeSection === "notifications" ? (
           <Card>
             <EmptyState
-              title={EMPTY_SECTION_TEXT[activeSection].title}
-              description={EMPTY_SECTION_TEXT[activeSection].description}
+              title={EMPTY_SECTION_TEXT.notifications.title}
+              description={EMPTY_SECTION_TEXT.notifications.description}
             />
           </Card>
         ) : null}

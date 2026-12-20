@@ -12,6 +12,14 @@ export const AnalysisPage = lazy(() => import("./pages/AnalysisPage"));
 export const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 export const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 export const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+export const SignInPage = lazy(() => import("./pages/auth/SignInPage"));
+export const SignUpPage = lazy(() => import("./pages/auth/SignUpPage"));
+export const VerifyEmailPage = lazy(() => import("./pages/auth/VerifyEmailPage"));
+export const ForgotPasswordPage = lazy(() => import("./pages/auth/ForgotPasswordPage"));
+export const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
+export const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
+export const TermsPage = lazy(() => import("./pages/TermsPage"));
+export const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 
 /** Document title for each route path. */
 export const PAGE_TITLES: Record<string, string> = {
@@ -25,5 +33,13 @@ export const PAGE_TITLES: Record<string, string> = {
   "/analysis": en.pages.analysis.title,
   "/profile": en.pages.profile.title,
   "/settings": en.pages.settings.title,
+  "/auth/sign-in": en.pages.signIn.title,
+  "/auth/sign-up": en.pages.signUp.title,
+  "/auth/verify-email": en.pages.verifyEmail.title,
+  "/auth/forgot-password": en.pages.forgotPassword.title,
+  "/auth/reset-password": en.pages.resetPassword.title,
+  "/auth/callback": en.pages.callback.title,
+  "/terms": en.pages.terms.title,
+  "/privacy": en.pages.privacy.title,
   "/404": en.pages.notFound.title,
 };

@@ -3,7 +3,7 @@
 Ply64 is a free chess app for Windows and the web. It has a real Windows
 desktop application and a browser (PWA) version built from one codebase.
 
-Status: **Phase 3 (bots with Stockfish) complete.**
+Status: **Phase 4 (accounts and security) complete.**
 The app is built phase by phase. See [PROGRESS.md](PROGRESS.md) for the
 current state and [SPEC.md](SPEC.md) for the full specification.
 
@@ -114,6 +114,8 @@ npm run secret:scan
 | `npm run hooks:install` | Point Git at `.githooks` (pre-commit secret scan) |
 | `npm run secret:scan` | Scan the full Git history for secrets |
 | `npm run secret:scan:staged` | Scan staged changes only |
+| `npm run db:apply` | Apply Supabase migrations and auth settings (needs admin token) |
+| `npm run test:rls` | Row level security tests against the hosted Supabase project |
 
 Release commands (`dist:win`) arrive with the release phase.
 
@@ -124,7 +126,15 @@ and opens Electron with `VITE_DEV_SERVER_URL`. Set `PLY64_DEVTOOLS=1` to
 open detached DevTools in dev. The first dev start after a cold cache can
 take about 17 seconds.
 
-## Routes (through Phase 3)
+### Environment values
+
+Copy `.env.example` to `.env.local` (ignored by Git) and fill
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (anon or publishable
+key). Optional: `VITE_TURNSTILE_SITE_KEY` and `VITE_WEB_BASE_URL`.
+Never put a secret key in a `VITE_` variable. See
+[supabase/README.md](supabase/README.md) for database setup.
+
+## Routes (through Phase 4)
 
 | Route | Screen |
 | --- | --- |
@@ -136,8 +146,16 @@ take about 17 seconds.
 | `#/learn` | Learn: empty state, arrives with lessons |
 | `#/friends` | Friends: empty state, arrives with friends and duels |
 | `#/analysis` | Analysis: empty state, arrives with analysis |
-| `#/profile` | Profile: guest state, arrives with accounts and profile |
-| `#/settings` | Settings: Appearance (Dark/Light/System), Board & Pieces and Sound work; other sections are placeholders |
+| `#/profile` | Profile: guest prompt, or your signed-in profile summary |
+| `#/settings` | Settings: Account (profile, e-mail, password, deletion), Security (2FA, recovery codes, sessions, trusted devices, sign-in history), Privacy (phone field, chat, legal), Appearance, Board & Pieces, Sound; Notifications is a placeholder |
+| `#/auth/sign-in` | Sign in: e-mail and password, Google, Turnstile after 3 failures |
+| `#/auth/sign-up` | Create account: username, e-mail, password with strength meter, age gate, birth date, terms, Turnstile |
+| `#/auth/verify-email` | Check your e-mail, resend link |
+| `#/auth/forgot-password` | Request a password reset link |
+| `#/auth/reset-password` | Choose a new password after the reset link |
+| `#/auth/callback` | Handles e-mail and OAuth callbacks |
+| `#/terms` | Terms of Service |
+| `#/privacy` | Privacy Policy |
 | `#/anything-else` | Not found |
 
 The app uses hash routing so the same build works from `file://` in
