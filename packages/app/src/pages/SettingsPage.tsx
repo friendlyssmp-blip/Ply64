@@ -1,9 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Laptop, Moon, Sun, type LucideIcon } from "lucide-react";
 import { Card, Chip, EmptyState, Tabs } from "@ply64/ui";
 import { PageHeader } from "../components/PageHeader";
+import { Piece } from "../board/pieces";
+import {
+  ANIMATION_SPEEDS,
+  BOARD_THEME_IDS,
+  EFFECTS_QUALITIES,
+  MOVE_INPUT_MODES,
+  PIECE_SET_IDS,
+} from "../board/options";
+import { findBoardTheme } from "../board/themes";
+import { DEFAULT_BOARD_SETTINGS, type BoardSettings } from "../lib/boardSettings";
 import type { ThemeMode } from "../lib/theme";
 import { getDesktopBridge, type DesktopAppInfo } from "../platform";
+import { useBoardStore } from "../stores/boardStore";
 import { useThemeStore } from "../stores/themeStore";
 import { en } from "../strings/en";
 
@@ -34,16 +45,34 @@ const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; icon: Lucid
 ];
 
 const EMPTY_SECTION_TEXT: Record<
-  "account" | "security" | "board" | "sound" | "privacy" | "notifications",
+  "account" | "security" | "privacy" | "notifications",
   { title: string; description: string }
 > = {
   account: en.settings.account,
   security: en.settings.security,
-  board: en.settings.board,
-  sound: en.settings.sound,
   privacy: en.settings.privacy,
   notifications: en.settings.notifications,
 };
+
+function OptionRow({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
+      <div className="min-w-[12rem] flex-1">
+        <h3 className="text-base font-semibold">{title}</h3>
+        {description ? <p className="mt-0.5 text-sm text-text-2">{description}</p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+function ToggleChip({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <Chip selected={on} onClick={onClick}>
+      {on ? "On" : "Off"} · {label}
+    </Chip>
+  );
+}
 
 export default function SettingsPage() {
   const bridge = getDesktopBridge();
@@ -51,6 +80,9 @@ export default function SettingsPage() {
   const [appInfo, setAppInfo] = useState<DesktopAppInfo | null>(null);
   const themeMode = useThemeStore((state) => state.mode);
   const setThemeMode = useThemeStore((state) => state.setMode);
+  const boardSettings = useBoardStore();
+  const setSetting = useBoardStore((state) => state.setSetting);
+  const resetSettings = useBoardStore((state) => state.resetSettings);
 
   const availableSections: readonly SectionId[] = bridge
     ? [...BASE_SECTIONS, "desktop"]
@@ -78,6 +110,18 @@ export default function SettingsPage() {
     label: en.settings.sections[id],
   }));
 
+  const boolSetting = (
+    key: "showCoordinates" | "autoQueen" | "confirmResign" | "highlightLastMove",
+    label: string,
+  ) => (
+    <Chip
+      selected={boardSettings[key]}
+      onClick={() => setSetting(key, !boardSettings[key] as BoardSettings[typeof key])}
+    >
+      {label}: {boardSettings[key] ? "On" : "Off"}
+    </Chip>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={en.pages.settings.title} description={en.pages.settings.subtitle} />
@@ -104,17 +148,188 @@ export default function SettingsPage() {
               className="flex flex-wrap gap-2"
             >
               {THEME_OPTIONS.map(({ mode, label, icon: Icon }) => (
-                <Chip
-                  key={mode}
-                  selected={themeMode === mode}
-                  onClick={() => setThemeMode(mode)}
-                >
+                <Chip key={mode} selected={themeMode === mode} onClick={() => setThemeMode(mode)}>
                   <Icon size={16} aria-hidden="true" />
                   {label}
                 </Chip>
               ))}
             </div>
             <p className="text-sm text-text-2">{en.settings.appearance.systemHint}</p>
+          </Card>
+        ) : null}
+
+        {activeSection === "board" ? (
+          <Card className="flex max-w-3xl flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-bold">{en.settings.sections.board}</h2>
+              <p className="mt-1 text-sm text-text-2">{en.settings.board.description}</p>
+            </div>
+
+            <OptionRow title={en.board.themeLabel}>
+              <div role="group" aria-label={en.board.themeLabel} className="flex flex-wrap gap-2">
+                {BOARD_THEME_IDS.map((id) => {
+                  const theme = findBoardTheme(id);
+                  return (
+                    <Chip
+                      key={id}
+                      selected={boardSettings.themeId === id}
+                      onClick={() => setSetting("themeId", id)}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-5 w-5 overflow-hidden rounded-sm border border-border"
+                        style={{
+                          background: `linear-gradient(135deg, ${theme.light} 0 50%, ${theme.dark} 50% 100%)`,
+                        }}
+                      />
+                      {en.board.themes[id]}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </OptionRow>
+
+            <OptionRow title={en.board.pieceSetLabel}>
+              <div role="group" aria-label={en.board.pieceSetLabel} className="flex flex-wrap gap-2">
+                {PIECE_SET_IDS.map((id) => (
+                  <Chip
+                    key={id}
+                    selected={boardSettings.pieceSetId === id}
+                    onClick={() => setSetting("pieceSetId", id)}
+                  >
+                    <span aria-hidden="true" className="inline-block h-6 w-6">
+                      <Piece type="n" color="w" set={id} />
+                    </span>
+                    {en.board.pieceSets[id]}
+                  </Chip>
+                ))}
+              </div>
+            </OptionRow>
+
+            <OptionRow
+              title={en.board.coordinatesLabel}
+              description={en.board.coordinatesDescription}
+            >
+              {boolSetting("showCoordinates", en.board.coordinatesLabel)}
+            </OptionRow>
+
+            <OptionRow
+              title={en.board.highlightLabel}
+              description={en.board.highlightDescription}
+            >
+              {boolSetting("highlightLastMove", en.board.highlightLabel)}
+            </OptionRow>
+
+            <OptionRow
+              title={en.board.moveInputLabel}
+              description={en.board.moveInputDescription}
+            >
+              <div role="group" aria-label={en.board.moveInputLabel} className="flex flex-wrap gap-2">
+                {MOVE_INPUT_MODES.map((mode) => (
+                  <Chip
+                    key={mode}
+                    selected={boardSettings.moveInput === mode}
+                    onClick={() => setSetting("moveInput", mode)}
+                  >
+                    {en.board.moveInput[mode]}
+                  </Chip>
+                ))}
+              </div>
+            </OptionRow>
+
+            <OptionRow title={en.board.animationLabel}>
+              <div role="group" aria-label={en.board.animationLabel} className="flex flex-wrap gap-2">
+                {ANIMATION_SPEEDS.map((speed) => (
+                  <Chip
+                    key={speed}
+                    selected={boardSettings.animationSpeed === speed}
+                    onClick={() => setSetting("animationSpeed", speed)}
+                  >
+                    {en.board.animation[speed]}
+                  </Chip>
+                ))}
+              </div>
+            </OptionRow>
+
+            <OptionRow title={en.board.effectsLabel} description={en.board.effectsDescription}>
+              <div role="group" aria-label={en.board.effectsLabel} className="flex flex-wrap gap-2">
+                {EFFECTS_QUALITIES.map((quality) => (
+                  <Chip
+                    key={quality}
+                    selected={boardSettings.effectsQuality === quality}
+                    onClick={() => setSetting("effectsQuality", quality)}
+                  >
+                    {en.board.effects[quality]}
+                  </Chip>
+                ))}
+              </div>
+            </OptionRow>
+
+            <OptionRow
+              title={en.board.autoQueenLabel}
+              description={en.board.autoQueenDescription}
+            >
+              {boolSetting("autoQueen", en.board.autoQueenLabel)}
+            </OptionRow>
+
+            <OptionRow
+              title={en.board.confirmResignLabel}
+              description={en.board.confirmResignDescription}
+            >
+              {boolSetting("confirmResign", en.board.confirmResignLabel)}
+            </OptionRow>
+
+            <div className="border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={resetSettings}
+                className="cursor-pointer text-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Reset board settings to defaults
+              </button>
+            </div>
+          </Card>
+        ) : null}
+
+        {activeSection === "sound" ? (
+          <Card className="flex max-w-xl flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-bold">{en.settings.sections.sound}</h2>
+              <p className="mt-1 text-sm text-text-2">{en.settings.sound.description}</p>
+            </div>
+            <ToggleChip
+              on={boardSettings.soundEnabled}
+              label={en.sound.enabledLabel}
+              onClick={() => setSetting("soundEnabled", !boardSettings.soundEnabled)}
+            />
+            <p className="-mt-2 text-sm text-text-2">{en.sound.enabledDescription}</p>
+            <label className="flex flex-col gap-2">
+              <span className="flex items-center justify-between text-sm font-semibold">
+                <span>{en.sound.volumeLabel}</span>
+                <span className="text-text-2">
+                  {en.sound.volumeValue(Math.round(boardSettings.soundVolume * 100))}
+                </span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(boardSettings.soundVolume * 100)}
+                onChange={(event) => setSetting("soundVolume", Number(event.target.value) / 100)}
+                className="w-full accent-[var(--accent)]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setSetting("soundEnabled", true);
+                setSetting("soundVolume", DEFAULT_BOARD_SETTINGS.soundVolume);
+              }}
+              className="w-fit cursor-pointer text-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Reset sound settings to defaults
+            </button>
           </Card>
         ) : null}
 
@@ -136,7 +351,10 @@ export default function SettingsPage() {
           </Card>
         ) : null}
 
-        {activeSection !== "appearance" && activeSection !== "desktop" ? (
+        {activeSection !== "appearance" &&
+        activeSection !== "board" &&
+        activeSection !== "sound" &&
+        activeSection !== "desktop" ? (
           <Card>
             <EmptyState
               title={EMPTY_SECTION_TEXT[activeSection].title}

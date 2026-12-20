@@ -124,18 +124,19 @@ and opens Electron with `VITE_DEV_SERVER_URL`. Set `PLY64_DEVTOOLS=1` to
 open detached DevTools in dev. The first dev start after a cold cache can
 take about 17 seconds.
 
-## Routes (Phase 1 shell)
+## Routes (through Phase 2)
 
 | Route | Screen |
 | --- | --- |
 | `#/` | Home: Play card with time controls, daily puzzle, friends, streak |
-| `#/play` | Play: Online / Bots / Friend tabs and time-control chips |
+| `#/play` | Play: Online / Bots / Friend tabs, time-control chips, link to the local game |
+| `#/game/local` | Local game: pass-and-play board with clocks, move list, takebacks, flip, promotion picker, arrows |
 | `#/puzzles` | Puzzles: empty state, arrives with puzzles |
 | `#/learn` | Learn: empty state, arrives with lessons |
 | `#/friends` | Friends: empty state, arrives with friends and duels |
 | `#/analysis` | Analysis: empty state, arrives with analysis |
 | `#/profile` | Profile: guest state, arrives with accounts and profile |
-| `#/settings` | Settings: sections; Appearance works (Dark/Light/System) |
+| `#/settings` | Settings: Appearance (Dark/Light/System), Board & Pieces and Sound work; other sections are placeholders |
 | `#/anything-else` | Not found |
 
 The app uses hash routing so the same build works from `file://` in

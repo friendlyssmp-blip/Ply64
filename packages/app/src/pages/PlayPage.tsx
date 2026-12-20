@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Bot, Users } from "lucide-react";
 import { Button, Card, Chip, EmptyState, Tabs, useToast } from "@ply64/ui";
 import { PageHeader } from "../components/PageHeader";
@@ -98,6 +98,19 @@ export default function PlayPage() {
           </Card>
         </div>
       ) : null}
+
+      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-bold">{en.play.localTitle}</h2>
+          <p className="mt-1 text-sm text-text-2">{en.play.localDescription}</p>
+        </div>
+        <Link
+          to={`/game/local?tc=${encodeURIComponent(controlId)}`}
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-bg-3 px-5 font-semibold text-text-1 transition-colors duration-[var(--duration-fast)] hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {en.play.localAction}
+        </Link>
+      </Card>
     </div>
   );
 }

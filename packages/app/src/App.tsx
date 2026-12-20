@@ -8,6 +8,7 @@ import {
   FriendsPage,
   HomePage,
   LearnPage,
+  LocalGamePage,
   NotFoundPage,
   PlayPage,
   ProfilePage,
@@ -31,6 +32,7 @@ export function App() {
             <Route element={<AppShell />}>
               <Route index element={<HomePage />} />
               <Route path="play" element={<PlayPage />} />
+              <Route path="game/local" element={<LocalGamePage />} />
               <Route path="puzzles" element={<PuzzlesPage />} />
               <Route path="learn" element={<LearnPage />} />
               <Route path="friends" element={<FriendsPage />} />

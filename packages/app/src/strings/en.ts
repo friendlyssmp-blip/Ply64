@@ -44,6 +44,10 @@ export const en = {
       title: "Play",
       subtitle: "Pick a time control and start a game.",
     },
+    local: {
+      title: "Local game",
+      subtitle: "Two players, one board, on this device.",
+    },
     puzzles: {
       title: "Puzzles",
       subtitle: "Train your tactics with short, sharp positions.",
@@ -119,6 +123,113 @@ export const en = {
     botsDescription: "Twenty bots with different strengths will arrive with the bot update.",
     friendTitle: "Play a friend",
     friendDescription: "Private duels with friends will arrive with the friends update.",
+    localTitle: "Play on this device",
+    localDescription: "Two players, one board. Works offline, no account needed.",
+    localAction: "Play locally",
+  },
+
+  board: {
+    label: "Chess board",
+    themes: {
+      classic: "Classic Green",
+      wood: "Wood",
+      blue: "Blue",
+      gray: "Gray",
+      rose: "Rose",
+      contrast: "High Contrast",
+    },
+    pieceSets: {
+      classic: "Classic",
+      bold: "Bold",
+      flat: "Flat",
+    },
+    effects: {
+      high: "High",
+      medium: "Medium",
+      low: "Low",
+    },
+    animation: {
+      off: "Off",
+      fast: "Fast",
+      normal: "Normal",
+      slow: "Slow",
+    },
+    moveInput: {
+      both: "Drag or click",
+      drag: "Drag only",
+      click: "Click only",
+    },
+    promotion: {
+      title: "Choose a piece",
+      queen: "Promote to queen",
+      rook: "Promote to rook",
+      bishop: "Promote to bishop",
+      knight: "Promote to knight",
+    },
+    themeLabel: "Board theme",
+    pieceSetLabel: "Piece set",
+    coordinatesLabel: "Coordinates",
+    coordinatesDescription: "Show file and rank labels on the board.",
+    moveInputLabel: "Move input",
+    moveInputDescription: "How you move pieces on the board.",
+    animationLabel: "Animation speed",
+    autoQueenLabel: "Auto-queen",
+    autoQueenDescription: "Promote to a queen without asking.",
+    confirmResignLabel: "Confirm resign",
+    confirmResignDescription: "Ask before you resign a game.",
+    highlightLabel: "Highlight last move",
+    highlightDescription: "Mark the squares of the last move.",
+    effectsLabel: "Effects quality",
+    effectsDescription: "Low turns off particles and drag shadows for slower PCs.",
+    lowFpsSuggestion:
+      "The board is running below 50 fps. Try Effects quality: Low in Settings, Board & Pieces.",
+  },
+
+  sound: {
+    enabledLabel: "Sound effects",
+    enabledDescription: "Play sounds during games.",
+    volumeLabel: "Volume",
+    volumeValue: (percent: number) => `${percent}%`,
+  },
+
+  game: {
+    setupTitle: "Start a local game",
+    setupDescription: "Choose a time control, then pass the device between players.",
+    start: "Start game",
+    white: "White",
+    black: "Black",
+    toMoveWhite: "White to move",
+    toMoveBlack: "Black to move",
+    check: "Check",
+    whiteClock: "White clock",
+    blackClock: "Black clock",
+    moveList: "Moves",
+    noMoves: "No moves yet.",
+    moveNumber: "Move number",
+    flip: "Flip board",
+    takeback: "Take back",
+    resign: "Resign",
+    draw: "Draw",
+    newGame: "New game",
+    changeTimeControl: "Change time control",
+    untimed: "No clock",
+    resignConfirmTitle: "Resign the game?",
+    resignConfirmBody: "The other player wins. You cannot undo this.",
+    resignConfirmAction: "Resign",
+    cancel: "Cancel",
+    results: {
+      checkmateWhite: "Checkmate. White wins.",
+      checkmateBlack: "Checkmate. Black wins.",
+      stalemate: "Draw by stalemate.",
+      threefold: "Draw by threefold repetition.",
+      fiftyMove: "Draw by the fifty-move rule.",
+      insufficient: "Draw by insufficient material.",
+      agreedDraw: "Draw by agreement.",
+      resignWhite: "White resigned. Black wins.",
+      resignBlack: "Black resigned. White wins.",
+      timeoutWhite: "White ran out of time. Black wins.",
+      timeoutBlack: "Black ran out of time. White wins.",
+    },
   },
 
   puzzles: {
@@ -175,12 +286,12 @@ export const en = {
       systemHint: "System follows your Windows or browser theme.",
     },
     board: {
+      description: "Board theme, piece set, coordinates, move input, animation and effects.",
       title: "Board settings arrive with the board update.",
-      description: "Board themes, piece sets, coordinates and move input will live here.",
     },
     sound: {
       title: "Sound settings arrive with the board update.",
-      description: "Move, capture and game-end sounds will live here.",
+      description: "Move, capture, check and game-end sounds.",
     },
     privacy: {
       title: "Privacy settings arrive with the account update.",
@@ -210,6 +321,7 @@ export const en = {
 
   common: {
     close: "Close",
+    cancel: "Cancel",
   },
 } as const;
 

@@ -3,5 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "description": "Pure TypeScript logic for Ply64: rules wrapper, Glicko-2, matchmaking, friend codes, bots, validators, shared types.",
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "chess.js": "1.4.0"
+  }
 }

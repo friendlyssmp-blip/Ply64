@@ -18,6 +18,7 @@ before it is added to the product.
 | Lucide (`lucide-react`) | 1.94.0 | Icons (Eric Fennis) | ISC | https://github.com/lucide-icons/lucide |
 | Inter (`@fontsource/inter`) | 5.3.2 | UI font, bundled locally (OFL-1.1, The Inter Project Authors) | OFL-1.1 | https://github.com/rsms/inter |
 | Electron | 45.8.2 | Desktop shell | MIT | https://github.com/electron/electron |
+| chess.js | 1.4.0 | Chess rules (client now, server later). Author Jeff Hlywa | BSD-2-Clause (verified from `node_modules/chess.js/LICENSE`) | https://github.com/jhlywa/chess.js |
 
 ### Build and development tools (not shipped in the product)
 
@@ -44,7 +45,6 @@ before it is added to the product.
 | Component | Use | License (to verify) | Source | Status |
 | --- | --- | --- | --- | --- |
 | Stockfish (WASM build) | Chess engine for bots and analysis | GPL-3.0 | https://github.com/official-stockfish/Stockfish | Planned, Phase 3. Verify the exact build and its license file. |
-| chess.js | Chess rules on client and server | BSD-2-Clause (verify) | https://github.com/jhlywa/chess.js | Planned, Phase 2. |
 | Supabase JS client | Backend client | MIT (verify) | https://github.com/supabase/supabase-js | Planned, Phase 4. |
 | Lichess puzzle database | Puzzles | CC0 | https://database.lichess.org/ | Planned, Phase 9. |
 | lichess-org/chess-openings | Opening book data | CC0 | https://github.com/lichess-org/chess-openings | Planned, Phase 3. |
@@ -56,6 +56,8 @@ before it is added to the product.
 | Asset | Author | License | Where used |
 | --- | --- | --- | --- |
 | Ply64 logo mark (`packages/ui/src/components/Logo.tsx`) | Ply64 | GPL-3.0-or-later (part of the app) | Sidebar, title bar, error screen, favicon |
+| Ply64 piece artwork (`packages/app/src/board/pieces.tsx`) | Ply64 | GPL-3.0-or-later (part of the app) | Board pieces in three styles (Classic, Bold, Flat) |
+| Board sounds (`packages/app/src/board/sounds.ts`) | Ply64 | GPL-3.0-or-later (part of the app) | Synthesized with WebAudio; no audio files |
 
 ## Assets to add later
 

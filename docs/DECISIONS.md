@@ -90,14 +90,25 @@ Each entry states the context, the decision and the consequence.
 - **Allowlist:** `.gitleaks.toml` allows the public SSH key fingerprint
   and the license/credits docs.
 
-## D-009 Board rendering approach (tentative, confirmed in Phase 2)
+## D-009 Board rendering approach (confirmed in Phase 2)
 
-- **Proposal:** DOM board with pieces as rasterized SVG or a sprite atlas,
-  moved with `transform: translate3d`, driven by refs in one
-  `requestAnimationFrame` loop. No React re-render during drag.
+- **Decision:** DOM board. Squares and highlights are absolutely positioned
+  divs; pieces are inline SVG inside divs moved with
+  `transform: translate3d`. Drag, settle, shake and capture effects run in
+  one `requestAnimationFrame` loop that mutates nodes and a small pooled
+  state through refs. React renders only on moves, selection changes and
+  settings changes, never while the pointer moves.
 - **Reason:** Simple, accessible, sharp at any size, low memory.
-- **Status:** tentative until Phase 2 measures fps and input latency on
-  the reference PC. If the budget is missed, switch to Canvas 2D.
+- **Measured (Phase 2, Electron 45.8.2 production build, GTX 1660 SUPER,
+  ANGLE D3D11):** 3 x 150-step drags, 59.8-60.0 fps average, p95 frame
+  interval 16.8 ms, longest frame 16.8-33.4 ms, zero frames over 34 ms.
+  Not measured on the exact reference PC (D-021 keeps a low-end check
+  open for Phase 10).
+- **Effects:** spring integrator in `packages/app/src/board/physics.ts`
+  (critically damped follow, slightly under-damped settle, under-damped
+  bounce back with a short shake). Captured pieces leave with rotation,
+  fade and up to 8 pooled particles. Low effects quality turns all of it
+  off; an automatic hint suggests Low when a drag stays below 50 fps.
 
 ## D-010 Hard rule on AI tool mentions
 
@@ -198,3 +209,63 @@ Each entry states the context, the decision and the consequence.
   The application menu is removed.
 - **App identity:** `app.setName("Ply64")` and AppUserModelId
   `com.ply64.app`. Version comes from `apps/desktop/package.json`.
+
+## D-018 Local board module and board settings
+
+- **Rules:** All chess rules go through `@ply64/core`
+  (`packages/core/src/chess.ts`), a small wrapper over chess.js 1.4.0.
+  It returns plain `MoveInfo` objects and never throws on illegal moves.
+  Tests use perft positions (starting position, Kiwipete, en passant,
+  castling and promotion) plus clock helpers.
+- **Local game route:** `#/game/local` (pass-and-play). The Play page has
+  a secondary card that links to it with the selected time control. Time
+  controls store `baseSec`, `incrementSec` and `untimed` in
+  `packages/app/src/data/timeControls.ts`; daily controls are untimed.
+  Clocks start after White's first move, add the increment after each
+  move, pause after a takeback, and stop on game end.
+- **Settings:** `packages/app/src/lib/boardSettings.ts` validates the
+  stored object; the Zustand store keeps it in `localStorage` under
+  `ply64.board`. Defaults: Classic Green theme, Classic pieces,
+  coordinates on, drag or click input, auto-queen off, confirm resign on,
+  highlight last move on, normal animation, high effects, sound on at 60%.
+- **Assets:** piece artwork and sounds are original works created for
+  Ply64 (GPL-3.0-or-later); see `docs/THIRD_PARTY_LICENSES.md`.
+- **Interaction:** left click or drag moves pieces; right click toggles
+  a square mark; right-click drag draws an arrow. Promotion shows a
+  four-piece picker at the destination square unless auto-queen is on.
+
+## D-019 ESLint exception for the board animation file
+
+- **Context:** eslint-plugin-react-hooks 7 enables React Compiler style
+  rules (`refs`, `purity`, `immutability`, `globals`,
+  `set-state-in-effect`). The board animation loop in `BoardView.tsx` is
+  deliberately imperative: it updates piece nodes and pooled effect
+  state through refs from a single `requestAnimationFrame` loop.
+- **Decision:** Turn those rules off for
+  `packages/app/src/board/BoardView.tsx` only, with a comment in
+  `eslint.config.mjs`. Rules of Hooks stay on everywhere. Every other
+  file is checked with the full recommended set.
+
+## D-020 Local clocks and game end
+
+- **Clocks:** the hook `useLocalGame` owns the `chess.js` instance and
+  clock runtime in refs. A 100 ms interval subtracts elapsed time from
+  the side to move; the clock display re-renders on its own 100 ms timer
+  through `getClockMs`, so the board never re-renders for clock ticks.
+- **Game end:** checkmate, stalemate, threefold repetition, fifty-move
+  rule, insufficient material, resignation, timeout and agreed draw all
+  produce an explicit outcome and stop the clocks. Resignation applies
+  to the side to move (pass-and-play), with a confirmation dialog when
+  "Confirm resign" is on.
+
+## D-021 Performance measurement scope
+
+- **Decision:** Board frame rates are measured in the production Electron
+  build by driving real pointer input over the Chrome DevTools Protocol
+  while a `requestAnimationFrame` probe records frame intervals in the
+  page. Results are recorded in `PROGRESS.md`.
+- **Limit:** The Phase 2 run used the dev PC (GTX 1660 SUPER, hardware
+  compositing through ANGLE/D3D11). The exact reference PC (i5-3470,
+  16 GB RAM, HDD, Windows 10) was not available. A low-end check with
+  the Effects quality suggestion stays on the Phase 10 performance pass.
+

@@ -2,8 +2,8 @@
 
 ## Current phase
 
-Phase 1: design system, app shell, Electron window. **Complete.**
-Phase 2 (perfect board) has not started.
+Phase 2: perfect board (local). **Complete.**
+Phase 3 (bots with Stockfish) has not started.
 
 ## Phase status
 
@@ -11,8 +11,8 @@ Phase 2 (perfect board) has not started.
 | --- | --- | --- |
 | 0 | Bootstrap | Done |
 | 1 | Design system, app shell, Electron window | Done |
-| 2 | Perfect board (local) | Next |
-| 3 | Bots with Stockfish | Not started |
+| 2 | Perfect board (local) | Done |
+| 3 | Bots with Stockfish | Next |
 | 4 | Accounts and security | Not started |
 | 5 | Profile and personalisation | Not started |
 | 6 | Real online games | Not started |
@@ -22,19 +22,53 @@ Phase 2 (perfect board) has not started.
 | 10 | Moderation, legal, polish | Not started |
 | 11 | Release | Not started |
 
-## Phase 0: what was done
+## Phase 2: what was done
 
-- Checked Git (2.56.1), Node (26.15.0), npm (12.2.3) and PowerShell (5.1).
-- Verified SSH access to `git@github.com:friendlyssmp-blip/Ply64.git` with
-  the registered key (fingerprint `SHA256:crxJxY6UWHGq71l1YOL+RwsQ1t8BaYkHcYBlINNcb2s`).
-- Split `SPEC.md` into 22 section files in `docs/spec/`.
-- Created the monorepo skeleton: `packages/core`, `packages/ui`,
-  `packages/app`, `apps/web`, `apps/desktop`, `supabase`, `e2e`.
-- Added `README.md`, `LICENSE` (GPL-3.0), `.gitignore`, `.gitattributes`,
-  `.editorconfig`, `.env.example` (names only).
-- Added gitleaks configuration, pre-commit hook and CI workflow.
-- Added `docs/DECISIONS.md`, `docs/SECURITY.md`, `docs/THIRD_PARTY_LICENSES.md`.
-- Connected the SSH remote, pushed `main`, enabled the pre-commit hook.
+- `@ply64/core` now has chess.js 1.4.0 (BSD-2-Clause, verified) behind a
+  small wrapper: `createGame`, `legalMoves`, `playMove` (never throws),
+  `undoMove`, `getStatus`, `isGameOver`, `getBoard`, `getPieceAt`,
+  `findKing`, `perft`, plus clock helpers (`formatClock`,
+  `formatClockPrecise`, `clockAfterMove`).
+- Rules tests: perft on the starting position (depth 1-3), Kiwipete,
+  en passant, castling/promotion; castling, en passant, promotion, mate,
+  stalemate, insufficient material and undo. 17 unit tests pass.
+- Board module in `packages/app/src/board/`:
+  - `BoardView.tsx`: DOM board, pieces as original inline SVG moved with
+    `transform: translate3d`, single `requestAnimationFrame` loop driven
+    through refs. Pointer Events with capture: drag and drop, click-click,
+    legal dots and capture rings, last-move / selected / check
+    highlights, right-click square marks and drag arrows, promotion
+    picker, checkmate ripple and flash.
+  - Physics in `physics.ts`: critically damped follow, lift scale 1.12,
+    tilt from pointer velocity, slightly under-damped settle, bounce back
+    with a short shake on illegal drops, capture exit with rotation, fade
+    and pooled particles (8 high / 5 medium / none low). No React render
+    during pointer movement.
+  - `themes.ts`: 6 board themes (Classic Green, Wood, Blue, Gray, Rose,
+    High Contrast). `pieces.tsx`: 3 piece styles (Classic, Bold, Flat) from
+    one original geometry. `sounds.ts`: WebAudio synthesized move,
+    capture, castle, check, promotion and game-end sounds (no audio files).
+  - `geometry.ts`: square/coordinate mapping, FEN parsing, display order.
+  - `MoveList.tsx` (auto-scroll, highlights the latest move) and
+    `ClockDisplay.tsx` (own 100 ms timer, tenths under 20 s).
+- Local pass-and-play game at `#/game/local` with a time-control setup,
+  local clocks (start after White's first move, increment after each
+  move, pause after takeback, timeout), move list, flip board, take back,
+  resign (optional confirmation dialog), draw by agreement, new game.
+  Link to it from the Play page. Outcome messages for checkmate,
+  stalemate, threefold, fifty-move, insufficient material, resignation,
+  timeout and agreed draw; sounds for moves, captures, castling, check
+  and game end; checkmate ripple and flash.
+- Settings: Board & Pieces and Sound sections are functional (board
+  theme, piece set, coordinates, last-move highlight, move input,
+  animation speed, effects quality, auto-queen, confirm resign, sound
+  on/off, volume) and persist in `localStorage` under `ply64.board`.
+- Automatic low-fps hint: if a drag or animation stays under 50 fps, one
+  toast suggests Effects quality: Low.
+- ESLint: React Compiler style rules are off for `BoardView.tsx` only
+  (the imperative hot path); all other files keep the full rule set.
+- Docs: DECISIONS D-009 (confirmed), D-018 to D-021; third-party licences
+  add chess.js and the original artwork/sound entries; README routes.
 
 ## Phase 1: what was done
 
@@ -44,36 +78,17 @@ Phase 2 (perfect board) has not started.
   `package.json` (`allowScripts`, npm 12 default-deny).
 - Moved `node_modules` to `C:\Dev\ply64-build\node_modules` behind a
   directory junction (`npm run node_modules:relocate`). See D-001.
-- Design tokens in `packages/ui/src/styles/tokens.css`: dark (default) and
-  light themes, accents, danger/warning/info, board colours, radii,
-  sidebar and title-bar sizes, motion durations.
-- Shared components in `packages/ui/src/components`: Button, Card, Input,
-  Avatar, Modal, Toast (provider and hook), Skeleton, Tabs, Chip,
-  EmptyState, Logo. All labels come from props or the strings module.
-- Central English strings in `packages/app/src/strings/en.ts`. Every
-  visible text and aria-label comes from this file.
-- App shell: 36 px custom title bar (desktop only), 220/64 px sidebar
-  with collapse toggle, mobile header and 5-item bottom bar, skip link,
-  scrollable main area (max width 1200 px), toast viewport.
-- Routes (HashRouter, lazy page chunks): `/` Home, `/play`, `/puzzles`,
-  `/learn`, `/friends`, `/analysis`, `/profile`, `/settings`, 404.
-  Play has tabs Online/Bots/Friend and time-control chips. Settings has
-  sections; Appearance works (Dark/Light/System, stored in localStorage),
-  Desktop shows app and Electron versions. Other sections state clearly
-  what arrives in a later phase.
-- Error boundary with a reload button; document title per route.
-- Electron shell (`apps/desktop`): frameless window with custom title bar
-  controls, single instance lock, window size/position/maximised state
-  saved in `%APPDATA%\Ply64\window-state.json` and checked against
-  connected displays, context isolation, sandbox, no node integration,
-  IPC sender checks, blocked navigation and new windows, external http(s)
-  links open in the default browser.
-- Web entry (`apps/web`): Vite config with relative base, Inter font
-  bundled locally, production-only CSP meta tag, SVG favicon, robots.txt.
-- CI: new `checks` job runs lint, type-check, unit tests (4 tests for
-  theme logic) and the web build. `secret-scan` job unchanged.
-- Docs: README commands and layout, DECISIONS D-001 and D-011..D-017,
-  THIRD_PARTY_LICENSES verified against installed packages.
+- Design tokens, shared components, central English strings, app shell,
+  routes, dark/light themes, Electron shell with custom title bar,
+  single instance lock and saved window state, CI checks job.
+
+## Phase 0: what was done
+
+- Verified Git, Node, npm, PowerShell, SSH access to GitHub.
+- Split `SPEC.md` into 22 section files in `docs/spec/`.
+- Created the monorepo skeleton, README, LICENSE, .gitignore, .env.example,
+  gitleaks config, pre-commit hook and CI secret scan.
+- Connected the SSH remote, pushed `main`, enabled the pre-commit hook.
 
 ## Performance log
 
@@ -85,9 +100,17 @@ Phase 2 (perfect board) has not started.
 | 1 | Lighthouse mobile metrics | FCP 0.8 s, LCP 2.0 s, TBT 170 ms, CLS 0.014, SI 1.6 s | Same run |
 | 1 | Console errors in Lighthouse | 0 | `errors-in-console` audit |
 | 1 | Routes opened in Edge headless and Electron 45.8.2 | 9 of 9 (8 routes + unknown path) | DOM check per route (h1 and document title) |
+| 2 | Initial JS (gzip) | 93.5 kB | `npm run build:web` (`index-*.js`) |
+| 2 | Initial CSS (gzip) | 7.2 kB | `npm run build:web` output |
+| 2 | Local game route chunk (gzip) | 21.7 kB | `LocalGamePage-*.js` (lazy chunk) |
+| 2 | Board drag frame rate | 59.8, 60.0, 60.0 fps (3 runs) | Electron 45.8.2 prod build, GTX 1660 SUPER, ANGLE D3D11, 3 x 150-step pointer drags over CDP, in-page rAF probe |
+| 2 | Drag frame intervals | avg 16.7 ms, p50 16.7 ms, p95 16.8 ms, max 16.8-33.4 ms, 0 frames over 34 ms | Same runs |
+| 2 | Unit tests | 17 of 17 pass (rules perft, clocks, theme, board settings) | `npm test` |
+| 2 | Functional board checks in Electron | drag move, click-click move, legal dots, clocks, takeback, flip, promotion picker, arrow, resign dialog, new game, settings persistence; 0 page errors | CDP script against the production build |
 
-Per-route Lighthouse scores and board frame rates are measured in the
-phases that add those screens and rendering work.
+Notes: the board frame-rate run used the dev PC, not the exact low-end
+reference PC (D-021). Lighthouse is re-measured when a phase changes the
+Home screen or the initial bundle in a visible way.
 
 ## Known bugs
 
@@ -95,10 +118,11 @@ None.
 
 ## Next step
 
-Phase 2: perfect board (local) - Section 12 board with chess.js, drag
-and drop, click-click, highlights, promotion picker, sounds, board
-themes, piece sets, local clocks, move list, flip, takebacks. Measure
-60 fps on the reference PC and record the numbers above.
+Phase 3: bots with Stockfish. Web Worker, UCI layer with queue and
+cancel, lite single-thread WASM build loaded on demand, 20 bots in five
+levels with original avatars, opening book, human-like timing and
+mistakes, level picker and "Play vs Bot" screen (local and offline),
+plus unit tests for the bot logic.
 
 ## Notes for the next phase
 
@@ -108,3 +132,5 @@ themes, piece sets, local clocks, move list, flip, takebacks. Measure
   `node node_modules/electron/install.js`.
 - The first `npm run dev:web` after a cold cache can take about 17 s on
   the OneDrive path. Warm starts take under 1 s.
+- Electron pauses `requestAnimationFrame` while the window is minimized
+  or hidden; CDP-driven board checks need a visible window.

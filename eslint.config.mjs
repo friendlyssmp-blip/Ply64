@@ -37,4 +37,20 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
   },
+  {
+    // The board animation layer is intentionally imperative: it mutates piece
+    // nodes and its pooled effect state through refs from one
+    // requestAnimationFrame loop, outside React renders. The React Compiler
+    // style rules below describe declarative render code and do not apply to
+    // this single hot-path file. Rules of Hooks stay enabled.
+    files: ["packages/app/src/board/BoardView.tsx"],
+    rules: {
+      "react-hooks/refs": "off",
+      "react-hooks/purity": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/globals": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/exhaustive-deps": "off",
+    },
+  },
 );
