@@ -3,5 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "description": "Design tokens and shared React components for Ply64.",
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/tokens.css": "./src/styles/tokens.css"
+  },
+  "types": "./src/index.ts",
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
+  "dependencies": {
+    "lucide-react": "^1.94.0"
+  }
 }

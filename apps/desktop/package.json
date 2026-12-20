@@ -3,5 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "Windows desktop shell for Ply64 (Electron).",
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build:main": "node scripts/build.mjs"
+  }
 }

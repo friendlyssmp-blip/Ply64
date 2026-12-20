@@ -1,0 +1,65 @@
+/* Ply64 design tokens. Dark theme is the default. */
+:root {
+  color-scheme: dark;
+
+  --bg-0: #211f1c;
+  --bg-1: #262421;
+  --bg-2: #2f2d2a;
+  --bg-3: #3a3733;
+  --border: #3d3a36;
+
+  --text-1: #ffffff;
+  --text-2: #bababa;
+  --text-3: #8b8987;
+
+  --accent: #81b64c;
+  --accent-hover: #95c65f;
+  --accent-press: #6d9a3f;
+  --accent-contrast: #12210a;
+
+  --board-light: #eeeed2;
+  --board-dark: #769656;
+  --highlight-move: rgba(255, 255, 80, 0.45);
+  --highlight-legal: rgba(0, 0, 0, 0.18);
+
+  --danger: #e5534b;
+  --warning: #f0b232;
+  --info: #5b9bd5;
+
+  --radius: 10px;
+  --sidebar-width: 220px;
+  --sidebar-width-collapsed: 64px;
+  --titlebar-height: 36px;
+
+  --font-app: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --duration-fast: 120ms;
+  --duration-page: 180ms;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-0: #f6f5f2;
+  --bg-1: #ffffff;
+  --bg-2: #efede8;
+  --bg-3: #e4e1da;
+  --border: #d6d2c9;
+
+  --text-1: #1f1d1a;
+  --text-2: #4a4742;
+  --text-3: #6c6862;
+
+  --accent: #4a7a20;
+  --accent-hover: #3f6a1a;
+  --accent-press: #355a15;
+  --accent-contrast: #ffffff;
+
+  --danger: #c63c34;
+  --warning: #9a6a00;
+  --info: #2f6ea8;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.18);
+}

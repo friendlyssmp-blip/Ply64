@@ -16,7 +16,13 @@ Each entry states the context, the decision and the consequence.
   `release` and `.turbo`/`.cache` out of sync. Either pause OneDrive
   while installing, or place those folders behind a directory junction
   to a non-synced folder such as `C:\Dev\ply64-build\...`.
-- **Status:** open. The user decides before Phase 1 installs packages.
+- **Status (Phase 1):** resolved for now. The workspace stays in the
+  OneDrive path. `node_modules` lives in `C:\Dev\ply64-build\node_modules`
+  and is linked into the workspace with a directory junction. npm 12
+  removes the junction during `npm install` / `npm ci`, so the helper
+  `npm run node_modules:relocate` moves the folder and recreates the
+  junction after every install. `dist` stays in the workspace and is
+  gitignored.
 
 ## D-002 Package manager
 
@@ -97,3 +103,98 @@ Each entry states the context, the decision and the consequence.
 
 - **Decision:** Commits, docs, code and comments never mention AI tools
   and carry no `Co-authored-by` trailers. This follows R4 of the spec.
+
+## D-011 Routing: hash router in both targets
+
+- **Context:** Electron loads the production build from `file://`, where
+  browser history routing cannot reload a deep path. The web build is a
+  static Vite output.
+- **Decision:** Use `HashRouter` with Vite `base: "./"` for web and
+  desktop. URLs look like `https://host/#/play`.
+- **Consequence:** One build works from `file://` and any static host
+  with no server rewrite rules. Invite links such as `/add/CODE` are
+  separate from the router and are handled in Phase 8. Hash links never
+  leave the router, so the skip-to-content control is a button that
+  focuses `<main>`, not an `#anchor` link (D-016).
+
+## D-012 TypeScript 6.0.3 instead of 7.x
+
+- **Context:** The latest TypeScript on npm is 7.1.2, but
+  typescript-eslint 8.76 declares `typescript >=4.8.4 <6.1.0`.
+- **Decision:** Pin `typescript ~6.0.3` for Phase 1. Revisit when
+  typescript-eslint supports TypeScript 7.
+
+## D-013 Tailwind CSS 4 with CSS-variable tokens
+
+- **Decision:** Design tokens are plain CSS variables in
+  `packages/ui/src/styles/tokens.css` (dark on `:root`, light on
+  `:root[data-theme="light"]`). `apps/web/src/index.css` imports Tailwind
+  CSS 4 and maps the tokens with `@theme inline`, so utilities such as
+  `bg-bg-1`, `text-text-2` and `bg-accent` follow the active theme.
+- **Theme handling:** Zustand store `themeStore` stores `dark` (default),
+  `light` or `system` in `localStorage` under `ply64.theme`.
+  `useThemeEffect` sets `data-theme` on `<html>`; in `system` mode it
+  also follows `prefers-color-scheme`. `prefers-reduced-motion` disables
+  transitions and animations in CSS.
+- **Contrast:** The spec token `--text-3` (#8b8987 on #262421) measures
+  4.44:1, just below WCAG AA for normal text. It is kept for decorative
+  icons only. Body and hint text use `--text-2`. Light-theme accent is
+  #4a7a20 so white text and accent text pass AA.
+
+## D-014 npm 12 install-script approvals
+
+- **Context:** npm 12 blocks dependency install scripts unless the root
+  `package.json` allows them. Electron needs its postinstall to download
+  the binary; esbuild needs its postinstall check.
+- **Decision:** `allowScripts` allows only `electron` and `esbuild`
+  (name-only entries). All other dependency scripts stay blocked.
+- **If the Electron binary is missing** (for example after a partial
+  install): run `node node_modules/electron/install.js`.
+
+## D-015 Content Security Policy
+
+- **Decision:** The web production build gets a strict CSP `<meta>` tag
+  injected by a small Vite plugin (`apply: "build"`). Plain `script-src
+  'self'` would block the Vite dev client and React refresh preamble, so
+  dev has no meta CSP.
+- **Note:** `frame-ancestors` is ignored in `<meta>` and was removed to
+  keep the console clean. It belongs in HTTP headers at Netlify (Phase 11).
+  `connect-src` is `'self'` for now and will add the Supabase origin in
+  Phase 4.
+
+## D-016 Shell layout and placeholder screens
+
+- **Shell:** fixed `h-dvh` column: title bar (desktop only, 36 px),
+  then a row with the sidebar (hidden below `md`) and a column with a
+  mobile header, the scrollable `<main>` (max width 1200 px), and the
+  mobile bottom bar (5 items: Play, Puzzles, Friends, Learn, Profile).
+  The sidebar shows 7 items: Play, Puzzles, Learn, Friends, Analysis,
+  Profile, Settings; the logo links to Home.
+- **Scroll:** the shell itself does not scroll; only `<main>` scrolls.
+- **Pages:** routes are lazy-loaded chunks. Home, Play and Settings are
+  usable now (time-control chips, tabs, toast, theme switch). Other
+  screens show honest empty states that name the phase where the
+  feature arrives. No fake buttons or fake data.
+- **Strings:** every visible string and aria-label lives in
+  `packages/app/src/strings/en.ts`. UI components take labels as props.
+
+## D-017 Electron shell hardening
+
+- **Window:** `frame: false`, custom title bar with drag regions
+  (`.app-drag`, `.app-no-drag`). The title bar calls the preload bridge
+  `window.ply64` (minimize, toggle maximize, close, isMaximized,
+  getAppInfo, onMaximizeChange).
+- **Single instance:** `app.requestSingleInstanceLock()`; a second launch
+  restores and focuses the first window and exits.
+- **Window state:** `%APPDATA%\Ply64\window-state.json` stores bounds and
+  maximised state. Saved bounds are used only when they overlap a
+  connected display by at least 120 x 80 px. Saves are debounced on
+  move/resize and also run on close.
+- **Security:** `contextIsolation: true`, `sandbox: true`,
+  `nodeIntegration: false`. IPC handlers accept events only from the
+  main window's webContents and from an allowed frame URL (dev server
+  origin or `file://`). Navigation away from the app is blocked;
+  `window.open` and external http(s) links open in the default browser.
+  The application menu is removed.
+- **App identity:** `app.setName("Ply64")` and AppUserModelId
+  `com.ply64.app`. Version comes from `apps/desktop/package.json`.
