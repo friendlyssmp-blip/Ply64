@@ -383,8 +383,8 @@ begin
   delete from public.session_trust where user_id = uid;
   delete from public.trusted_devices where user_id = uid;
   delete from public.mfa_checks where user_id = uid;
-  delete from auth.refresh_tokens where user_id = uid and (sid is null or session_id <> sid);
-  delete from auth.sessions where user_id = uid and (sid is null or id <> sid);
+  delete from auth.refresh_tokens where user_id::text = uid::text and (sid is null or session_id::text <> sid::text);
+  delete from auth.sessions where user_id::text = uid::text and (sid is null or id <> sid);
   return 'ok';
 end;
 $$;
@@ -438,8 +438,8 @@ declare
   removed integer := 0;
 begin
   if uid is null or p_session_id is null then return false; end if;
-  delete from auth.refresh_tokens where user_id = uid and session_id = p_session_id;
-  delete from auth.sessions where user_id = uid and id = p_session_id;
+  delete from auth.refresh_tokens where user_id::text = uid::text and session_id::text = p_session_id::text;
+  delete from auth.sessions where user_id::text = uid::text and id = p_session_id;
   get diagnostics removed = row_count;
   delete from public.session_trust where user_id = uid and session_id = p_session_id;
   return removed > 0;
@@ -505,8 +505,8 @@ begin
     set encrypted_password = extensions.crypt(p_new, extensions.gen_salt('bf', 10))
     where id = uid;
   sid := nullif(auth.jwt() ->> 'session_id', '')::uuid;
-  delete from auth.refresh_tokens where user_id = uid and (sid is null or session_id <> sid);
-  delete from auth.sessions where user_id = uid and (sid is null or id <> sid);
+  delete from auth.refresh_tokens where user_id::text = uid::text and (sid is null or session_id::text <> sid::text);
+  delete from auth.sessions where user_id::text = uid::text and (sid is null or id <> sid);
   delete from public.session_trust where user_id = uid and (sid is null or session_id <> sid);
   return 'ok';
 end;
@@ -615,3 +615,8 @@ grant execute on function public.update_profile(text, text, date) to authenticat
 grant execute on function public.change_password(text, text) to authenticated;
 grant execute on function public.request_account_deletion(text) to authenticated;
 grant execute on function public.cancel_account_deletion() to authenticated;
+
+-- Server-side key (used only by trusted server scripts) needs full access.
+grant all privileges on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;

@@ -2,11 +2,9 @@
 
 ## Current phase
 
-Phase 4: accounts and security. **Code complete; remote migration pending.**
-The Supabase project exists and `.env.local` is set, but the SQL
-migrations still need admin access (`npx supabase login` or
-`SUPABASE_ACCESS_TOKEN`) before `npm run db:apply`, `npm run test:rls`
-and the full account flow checks can run.
+Phase 4: accounts and security. **Done.** Migrations are applied to the
+hosted Supabase project, all RLS checks pass, and the full account flow
+passes in Electron and in the web build.
 
 ## Phase status
 
@@ -16,7 +14,7 @@ and the full account flow checks can run.
 | 1 | Design system, app shell, Electron window | Done |
 | 2 | Perfect board (local) | Done |
 | 3 | Bots with Stockfish | Done |
-| 4 | Accounts and security | In progress (code done, migration pending) |
+| 4 | Accounts and security | Done |
 | 5 | Profile and personalisation | Not started |
 | 6 | Real online games | Not started |
 | 7 | Rating and matchmaking | Not started |
@@ -41,7 +39,9 @@ and the full account flow checks can run.
   RPCs for login history, sessions, trusted devices, phone, recovery
   codes, profile update, password change, deletion request; RLS and
   grants). All tables have RLS; private tables have no direct write
-  policies.
+  policies. `20261220000003_security_fixes.sql` fixes text/uuid casts on
+  `auth.refresh_tokens.session_id` and grants full access to
+  `service_role` for server-side scripts.
 - Auth flows: sign-up (username, e-mail, password + strength meter +
   HIBP k-anonymity check, 13+ gate, optional birth date, terms, optional
   Turnstile), e-mail verification screen with resend, sign-in (Turnstile
@@ -68,6 +68,36 @@ and the full account flow checks can run.
 - Legal pages `/terms` and `/privacy` from editable text in
   `packages/app/src/content/legal.ts`. Profile page and sidebar show
   guest or signed-in state. Guest mode still works without an account.
+
+## Phase 4: verification (hosted Supabase project)
+
+- `npm run db:apply -- --write-service-key`: all three migrations applied,
+  auth config set (Site URL `http://127.0.0.1:5173`, redirect URLs incl.
+  `ply64://auth/callback`, minimum password 10, confirm-email on),
+  secret key written to `.env.local` (not printed, not tracked).
+- `npm run test:rls`: 28 of 28 checks pass (owner-only profile and phone
+  rows, limited public view, username rules, phone hash only, login
+  history isolation, no direct trusted-device/recovery-code access,
+  recovery codes need AAL2 + TOTP, password RPC checks, session revoke
+  isolation, cascade delete).
+- Electron production build (CDP, `app://ply64/`): 26 of 26 checks pass.
+  Covers e-mail link confirmation with a hashed token, profile trigger,
+  account tab, sign out, password sign-in, TOTP enrollment with QR +
+  manual key, 10 recovery codes stored as SHA-256 hashes, sign-in gate,
+  trust this device (hash stored server-side, gate skipped next time),
+  recovery-code sign-in that removes the TOTP factor, password change
+  (old password rejected, new password accepted), login history with
+  hashed IP only, cascade delete, zero page errors.
+- Web build (`vite preview` + headless Edge, CDP): 9 of 9 checks pass.
+  Covers e-mail link confirmation at the web callback URL, account tab,
+  sign out, password sign-in, security tab, Terms and Privacy pages,
+  zero page errors.
+- Not verified live: real sign-up e-mail delivery through Supabase's
+  built-in SMTP (the test hit its hourly send limit; the link flow was
+  tested with an admin-generated token instead), Google OAuth (no
+  Google credentials), Turnstile (no site key), real SMS verification
+  (phone field stores hash + mask only), new-device e-mail alert (needs
+  custom SMTP + Edge Function, not implemented).
 - Validators in `@ply64/core/validators` (zod + libphonenumber-js):
   username, e-mail, password strength, birth date/age, phone, TOTP and
   recovery code formats. New unit tests cover validators, HIBP, callback
@@ -243,19 +273,10 @@ None.
 
 ## Next step
 
-Finish Phase 4 in this order:
-
-1. Give the scripts admin access to the Supabase project: run
-   `npx supabase login` in PowerShell (opens the browser) or add
-   `SUPABASE_ACCESS_TOKEN=...` to `.env.local`.
-2. `npm run db:apply -- --write-service-key` (migrations + auth config +
-   secret key into `.env.local`).
-3. `npm run test:rls` (must pass all checks).
-4. Account flow checks in web and Electron (sign up, verify e-mail link,
-   enable 2FA with TOTP, sign out, sign in with TOTP, trusted device,
-   recovery code, password change, sessions, phone field).
-5. Optional dashboard values: Turnstile keys, Google OAuth, custom SMTP.
-6. Then Phase 5: profile and personalisation.
+1. Start Phase 5: profile and personalisation.
+2. Optional dashboard values when the owner has them: Turnstile site +
+   secret key, Google OAuth client, custom SMTP for reliable sign-up
+   e-mails.
 
 ## Notes for the next phase
 
@@ -278,12 +299,19 @@ Finish Phase 4 in this order:
   (downloads the CC0 TSVs from GitHub) or pass a local folder.
 - Phase 4 needs a free Supabase project. The owner created project
   `xzwldacuvndbmveukebq`; `.env.local` holds the URL and publishable key
-  (ignored by Git). Keep the secret / service_role key out of the client
-  and out of the repo.
+  (ignored by Git). `SUPABASE_SERVICE_ROLE_KEY` is also in `.env.local`
+  for server-side scripts only. Keep the secret / service_role key out
+  of the client and out of the repo.
+- `supabase/migrations/20261220000001_profiles.sql` and
+  `...00002_security.sql` are not idempotent (`create table` without
+  `if not exists`); on an existing project apply only new migration
+  files. A fresh project can run `npm run db:apply` once.
 - `npm run db:apply` uses the Supabase Management API
   (`POST /v1/projects/{ref}/database/query`) with a personal access
   token from `.env.local` or `~/.supabase/access-token` (written by
-  `npx supabase login`). It also sets Site URL, redirect URLs
+  `npx supabase login` on Linux/macOS). On Windows the CLI keeps the
+  token in Credential Manager (`Supabase CLI:supabase`), so pass
+  `SUPABASE_ACCESS_TOKEN` in the environment. It also sets Site URL, redirect URLs
   (`127.0.0.1:5173/**`, `localhost:5173/**`, `127.0.0.1:4173/**`,
   `localhost:4173/**`, `ply64://auth/callback`), minimum password length
   10 and confirm-email on.
