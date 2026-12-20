@@ -2,8 +2,11 @@
 
 ## Current phase
 
-Phase 3: bots with Stockfish. **Complete.**
-Phase 4 (accounts and security) is next.
+Phase 4: accounts and security. **Code complete; remote migration pending.**
+The Supabase project exists and `.env.local` is set, but the SQL
+migrations still need admin access (`npx supabase login` or
+`SUPABASE_ACCESS_TOKEN`) before `npm run db:apply`, `npm run test:rls`
+and the full account flow checks can run.
 
 ## Phase status
 
@@ -13,7 +16,7 @@ Phase 4 (accounts and security) is next.
 | 1 | Design system, app shell, Electron window | Done |
 | 2 | Perfect board (local) | Done |
 | 3 | Bots with Stockfish | Done |
-| 4 | Accounts and security | Next |
+| 4 | Accounts and security | In progress (code done, migration pending) |
 | 5 | Profile and personalisation | Not started |
 | 6 | Real online games | Not started |
 | 7 | Rating and matchmaking | Not started |
@@ -21,6 +24,69 @@ Phase 4 (accounts and security) is next.
 | 9 | Analysis, puzzles, Learn | Not started |
 | 10 | Moderation, legal, polish | Not started |
 | 11 | Release | Not started |
+
+## Phase 4: what was done (code)
+
+- Supabase client (`packages/app/src/services/supabase.ts`) reads
+  `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (anon or publishable)
+  from the root `.env.local`; Vite uses `envDir: "../../"`. CSP now allows
+  the exact Supabase origin (https + wss), `api.pwnedpasswords.com` and
+  Cloudflare Turnstile. No wildcard host.
+- Migrations: `supabase/migrations/20261220000001_profiles.sql`
+  (`profiles`, username rules + reserved + profanity, `handle_new_user`
+  trigger, under-18 chat rule, `public_profiles` view, RLS) and
+  `20261220000002_security.sql` (`phone_numbers`, `login_events`,
+  `trusted_devices`, `session_trust`, `mfa_checks`, `recovery_codes`,
+  `recovery_attempts`; helpers `has_totp`, `is_elevated`, `fresh_mfa`;
+  RPCs for login history, sessions, trusted devices, phone, recovery
+  codes, profile update, password change, deletion request; RLS and
+  grants). All tables have RLS; private tables have no direct write
+  policies.
+- Auth flows: sign-up (username, e-mail, password + strength meter +
+  HIBP k-anonymity check, 13+ gate, optional birth date, terms, optional
+  Turnstile), e-mail verification screen with resend, sign-in (Turnstile
+  after 3 failures, Google OAuth PKCE), forgot/reset password, callback
+  handler for `?code=`, hash tokens and `ply64://auth/callback`.
+- Desktop deep links: Electron registers the `ply64` protocol and
+  forwards `ply64://auth/callback` URLs from launch arguments and
+  second instances to the renderer.
+- 2FA: Supabase MFA (TOTP) enrollment with locally rendered QR + manual
+  key, 6-digit confirm, 10 single-use recovery codes (SHA-256 hashes
+  only, shown once, copy/download/print), global gate screen for aal1
+  sessions, recovery-code redemption that resets 2FA state, trusted
+  devices for 30 days, fresh 2FA checks (10 minutes) for security views
+  and password/email/delete actions.
+- Security settings: 2FA status, recovery codes remaining/regenerate,
+  active sessions with per-session sign out and sign out everywhere,
+  trusted devices with forget, recent sign-in history.
+- Account settings: username/display name/birth date, e-mail change,
+  password change through a security definer bcrypt RPC (revokes other
+  sessions), sign out, account deletion request (14-day grace) and
+  cancel. Privacy settings: optional phone field (hash + mask only,
+  E.164 country picker, `NoopVerifier`), chat default toggle (locked
+  off under 18), links to Terms and Privacy.
+- Legal pages `/terms` and `/privacy` from editable text in
+  `packages/app/src/content/legal.ts`. Profile page and sidebar show
+  guest or signed-in state. Guest mode still works without an account.
+- Validators in `@ply64/core/validators` (zod + libphonenumber-js):
+  username, e-mail, password strength, birth date/age, phone, TOTP and
+  recovery code formats. New unit tests cover validators, HIBP, callback
+  URL parsing and user-agent labels: 66 tests pass in total.
+- Scripts: `npm run db:apply` (applies migrations + auth settings via
+  the Supabase Management API; `--write-service-key` stores the secret
+  key in `.env.local` for tests) and `npm run test:rls` (creates two
+  temporary users, checks isolation, deletes them).
+- Verified locally: typecheck, lint, 66 unit tests, web build and
+  Electron production build pass. 18 of 18 UI checks in Electron
+  (production `app://` build): guest mode, sign-in/sign-up/forgot/terms/
+  privacy pages, validation errors, strength meter, settings guest
+  prompts, profile guest state, CSP origins, and a real sign-in call to
+  Supabase returning "Wrong e-mail or password.".
+- **Not done yet:** apply the two migrations and auth config to the
+  hosted project; run `npm run test:rls`; run the full sign-up/2FA/sign-in
+  flow on web and desktop. Google OAuth and Turnstile need dashboard
+  credentials from the owner. The new-device e-mail alert needs custom
+  SMTP (Brevo) and is not implemented yet.
 
 ## Phase 3: what was done
 
@@ -160,6 +226,12 @@ Phase 4 (accounts and security) is next.
 | 3 | Bot game checks in Electron (production, `app://`) | 27 of 27 checks: setup, 20 bots, play as White and Black, engine reply and hint arrow, takeback, resign, practice rating, chat on/off, takebacks off, level 5 reply, 0 page errors | CDP script against the production build |
 | 3 | Bot game checks in web build (Edge headless, `vite preview`) | 8 of 8: CSP, no cross-origin isolation needed, engine worker and hint arrow, bot game, 0 page errors | CDP script against `vite preview` |
 | 3 | Unit tests | 42 of 42 pass (was 17; +25 for UCI, bots, bot logic, opening book, practice rating) | `npm test` |
+| 4 | Initial JS (gzip) | 159.5 kB | `npm run build:web` (`index-*.js`, 540.7 kB raw); includes the Supabase client loaded at start |
+| 4 | Initial CSS (gzip) | 7.8 kB | `npm run build:web` |
+| 4 | Auth page chunks (gzip) | 1.5 kB SignInPage, 1.5 kB SignUpPage, 14.8 kB SettingsPage (account + security + privacy panels), 0.3 kB MfaGateScreen | `npm run build:web` |
+| 4 | Unit tests | 66 of 66 pass (was 42; +24 for validators, HIBP, callback URLs, device labels) | `npm test` |
+| 4 | Auth UI smoke checks in Electron (production, `app://`) | 18 of 18: guest mode, auth pages, validation, strength meter, settings prompts, profile, CSP, Supabase sign-in error mapping, 0 page errors | CDP script against the production build |
+| 4 | RLS tests and full account flow | Pending admin access to the hosted project | `npm run test:rls` (not run yet) |
 
 Notes: the board frame-rate run used the dev PC, not the exact low-end
 reference PC (D-021). Lighthouse is re-measured when a phase changes the
@@ -171,12 +243,19 @@ None.
 
 ## Next step
 
-Phase 4: accounts and security. This needs a free Supabase project
-first (URL and anon key in env vars, never in the repo), then migrations
-with RLS, email and Google sign-in (with the desktop deep link flow),
-email verification, Turnstile, password reset, basic profile, TOTP 2FA
-with recovery codes, the Security page with sessions, the optional phone
-field and guest mode.
+Finish Phase 4 in this order:
+
+1. Give the scripts admin access to the Supabase project: run
+   `npx supabase login` in PowerShell (opens the browser) or add
+   `SUPABASE_ACCESS_TOKEN=...` to `.env.local`.
+2. `npm run db:apply -- --write-service-key` (migrations + auth config +
+   secret key into `.env.local`).
+3. `npm run test:rls` (must pass all checks).
+4. Account flow checks in web and Electron (sign up, verify e-mail link,
+   enable 2FA with TOTP, sign out, sign in with TOTP, trusted device,
+   recovery code, password change, sessions, phone field).
+5. Optional dashboard values: Turnstile keys, Google OAuth, custom SMTP.
+6. Then Phase 5: profile and personalisation.
 
 ## Notes for the next phase
 
@@ -197,8 +276,20 @@ field and guest mode.
   (not an ES module) because it is loaded as a Web Worker.
 - Rebuild the opening book with `node scripts/build-opening-book.mjs`
   (downloads the CC0 TSVs from GitHub) or pass a local folder.
-- Phase 4 needs a free Supabase project. Permission to create it under
-  the user's email was given, but the service lookup returned no
-  Supabase provisioning option. Create the project by hand (or try the
-  lookup again next session). Keep the service_role key out of the
-  client and out of the repo.
+- Phase 4 needs a free Supabase project. The owner created project
+  `xzwldacuvndbmveukebq`; `.env.local` holds the URL and publishable key
+  (ignored by Git). Keep the secret / service_role key out of the client
+  and out of the repo.
+- `npm run db:apply` uses the Supabase Management API
+  (`POST /v1/projects/{ref}/database/query`) with a personal access
+  token from `.env.local` or `~/.supabase/access-token` (written by
+  `npx supabase login`). It also sets Site URL, redirect URLs
+  (`127.0.0.1:5173/**`, `localhost:5173/**`, `127.0.0.1:4173/**`,
+  `localhost:4173/**`, `ply64://auth/callback`), minimum password length
+  10 and confirm-email on.
+- Account bootstrap filter: `captureAuthCallbackFromUrl()` runs in
+  `apps/web/src/main.tsx` before React renders; desktop deep links are
+  pulled in `initAuth()` through `window.ply64.getInitialAuthCallback()`
+  and pushed with `onAuthCallback`.
+- Account RPC results are plain text codes (`ok`, `mfa_required`,
+  `wrong_password`, ...) mapped in `services/authErrors.ts`.
