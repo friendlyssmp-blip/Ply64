@@ -13,6 +13,8 @@ export default tseslint.config(
       "docs/**",
       "apps/desktop/dist/**",
       "apps/web/dist/**",
+      // Vendored third-party engine build, copied as-is from the stockfish npm package.
+      "apps/web/public/engine/**",
     ],
   },
   js.configs.recommended,

@@ -3,7 +3,7 @@
 Ply64 is a free chess app for Windows and the web. It has a real Windows
 desktop application and a browser (PWA) version built from one codebase.
 
-Status: **Phase 1 (design system, app shell, Electron window) complete.**
+Status: **Phase 3 (bots with Stockfish) complete.**
 The app is built phase by phase. See [PROGRESS.md](PROGRESS.md) for the
 current state and [SPEC.md](SPEC.md) for the full specification.
 
@@ -24,7 +24,7 @@ Learn. Online games, friends and the profile need an account.
 | --- | --- |
 | App | React 19, TypeScript 6, Vite 8, Tailwind CSS 4, React Router 7, Zustand 5 |
 | Chess rules | chess.js (client and server) - Phase 2 |
-| Engine | Stockfish compiled to WebAssembly in a Web Worker - Phase 3 |
+| Engine | Stockfish 19 Lite (single-threaded WASM) in a Web Worker - Phase 3 |
 | Backend | Supabase Free (Postgres, Auth, RLS, Realtime, Edge Functions) - Phase 4 |
 | Desktop | Electron 45, electron-builder (NSIS), electron-updater - builder in Phase 11 |
 | Web hosting | Netlify (free), configured in Phase 11 |
@@ -124,13 +124,14 @@ and opens Electron with `VITE_DEV_SERVER_URL`. Set `PLY64_DEVTOOLS=1` to
 open detached DevTools in dev. The first dev start after a cold cache can
 take about 17 seconds.
 
-## Routes (through Phase 2)
+## Routes (through Phase 3)
 
 | Route | Screen |
 | --- | --- |
 | `#/` | Home: Play card with time controls, daily puzzle, friends, streak |
-| `#/play` | Play: Online / Bots / Friend tabs, time-control chips, link to the local game |
+| `#/play` | Play: Online / Bots / Friend tabs, time-control chips, links to the local game and bot games |
 | `#/game/local` | Local game: pass-and-play board with clocks, move list, takebacks, flip, promotion picker, arrows |
+| `#/game/bot` | Bot game: setup (20 bots in 5 levels, colour, time control, time odds, takebacks, hints, chat) and the game against the bot; works offline |
 | `#/puzzles` | Puzzles: empty state, arrives with puzzles |
 | `#/learn` | Learn: empty state, arrives with lessons |
 | `#/friends` | Friends: empty state, arrives with friends and duels |

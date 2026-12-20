@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
+  protocol,
   screen,
   shell,
   type IpcMainEvent,
@@ -17,6 +18,37 @@ const isDev = typeof devServerUrl === "string" && devServerUrl.length > 0;
 const APP_ID = "com.ply64.app";
 const MIN_WIDTH = 960;
 const MIN_HEIGHT = 640;
+
+// Production pages are served from a private app:// origin instead of file://.
+// A real origin lets the Web Worker and WebAssembly engine load under the
+// strict CSP and keeps the same behaviour as the web build.
+const APP_SCHEME = "app";
+const APP_HOST = "ply64";
+const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
+const WEB_DIST = path.join(__dirname, "../../web/dist");
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".wasm": "application/wasm",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+};
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+  },
+]);
 
 interface WindowState {
   x?: number;
@@ -96,7 +128,28 @@ function saveWindowState(win: BrowserWindow): void {
 
 function isAllowedUrl(url: string): boolean {
   if (isDev) return url.startsWith(devServerUrl);
-  return url.startsWith("file://");
+  return url.startsWith(`${APP_ORIGIN}/`);
+}
+
+/** Serves the built web app from app://ply64/. Unknown paths return 404. */
+function registerAppProtocol(): void {
+  const root = path.normalize(WEB_DIST);
+  protocol.handle(APP_SCHEME, async (request) => {
+    try {
+      const url = new URL(request.url);
+      if (url.host !== APP_HOST) return new Response("Not found", { status: 404 });
+      const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+      const filePath = path.normalize(path.join(WEB_DIST, relative));
+      if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+        return new Response("Not found", { status: 404 });
+      }
+      const data = await fs.promises.readFile(filePath);
+      const type = MIME_TYPES[path.extname(filePath).toLowerCase()] ?? "application/octet-stream";
+      return new Response(new Uint8Array(data), { headers: { "content-type": type } });
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
+  });
 }
 
 function openExternalIfWeb(url: string): void {
@@ -167,7 +220,7 @@ function createWindow(): void {
     void win.loadURL(devServerUrl);
     if (process.env.PLY64_DEVTOOLS === "1") win.webContents.openDevTools({ mode: "detach" });
   } else {
-    void win.loadFile(path.join(__dirname, "../../web/dist/index.html"));
+    void win.loadURL(`${APP_ORIGIN}/index.html`);
   }
 }
 
@@ -224,6 +277,7 @@ if (!hasSingleInstanceLock) {
 
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    if (!isDev) registerAppProtocol();
     registerIpc();
     createWindow();
 

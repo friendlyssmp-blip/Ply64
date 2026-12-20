@@ -5,6 +5,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { useThemeEffect } from "./hooks/useThemeEffect";
 import {
   AnalysisPage,
+  BotGamePage,
   FriendsPage,
   HomePage,
   LearnPage,
@@ -33,6 +34,7 @@ export function App() {
               <Route index element={<HomePage />} />
               <Route path="play" element={<PlayPage />} />
               <Route path="game/local" element={<LocalGamePage />} />
+              <Route path="game/bot" element={<BotGamePage />} />
               <Route path="puzzles" element={<PuzzlesPage />} />
               <Route path="learn" element={<LearnPage />} />
               <Route path="friends" element={<FriendsPage />} />

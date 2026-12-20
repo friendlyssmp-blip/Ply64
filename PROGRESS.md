@@ -2,8 +2,8 @@
 
 ## Current phase
 
-Phase 2: perfect board (local). **Complete.**
-Phase 3 (bots with Stockfish) has not started.
+Phase 3: bots with Stockfish. **Complete.**
+Phase 4 (accounts and security) is next.
 
 ## Phase status
 
@@ -12,8 +12,8 @@ Phase 3 (bots with Stockfish) has not started.
 | 0 | Bootstrap | Done |
 | 1 | Design system, app shell, Electron window | Done |
 | 2 | Perfect board (local) | Done |
-| 3 | Bots with Stockfish | Next |
-| 4 | Accounts and security | Not started |
+| 3 | Bots with Stockfish | Done |
+| 4 | Accounts and security | Next |
 | 5 | Profile and personalisation | Not started |
 | 6 | Real online games | Not started |
 | 7 | Rating and matchmaking | Not started |
@@ -21,6 +21,51 @@ Phase 3 (bots with Stockfish) has not started.
 | 9 | Analysis, puzzles, Learn | Not started |
 | 10 | Moderation, legal, polish | Not started |
 | 11 | Release | Not started |
+
+## Phase 3: what was done
+
+- Stockfish 19 Lite (single-threaded WASM: 28 KB JS + 1,845,971 B
+  WASM) is vendored from the `stockfish` 19.0.2 npm package into
+  `apps/web/public/engine/` with its GPL-3.0 license text. It loads only
+  on demand, inside a Web Worker (`packages/app/src/engine/EngineClient.ts`):
+  UCI handshake, command queue, `stop` cancellation, safety timeouts
+  and MultiPV candidate collection. The multi-thread build is not shipped.
+- `@ply64/core` adds UCI parsers (`uci.ts`), the bot roster (`bots.ts`
+  types and level info, `botRoster.ts`: 20 original bots, 4 per level in
+  five levels, with ratings, styles, taglines, engine settings and chat
+  lines) and bot move logic
+  (`botLogic.ts`: MultiPV mistake selection, random moves for beginners,
+  human-like thinking delay, book willingness).
+- Opening book: `packages/app/src/data/openingBook.json`, built by
+  `scripts/build-opening-book.mjs` from the CC0 lichess-org/chess-openings
+  data set (3,189 lines up to 12 plies, 133 KB raw / 16 KB gzip). It is
+  fetched lazily and picks moves with style weights.
+- `useBotGame` owns the game, clocks, engine worker, book lookup, bot
+  turn scheduling and a local `ply64.practice` rating (separate from any
+  online rating, Elo-style, stored in localStorage).
+- UI: the Bots tab on the Play page lists the five levels and links to
+  `#/game/bot`. Setup picks level, bot, colour, time control, time odds
+  (even / you get double time / bot gets double time), takebacks, hints
+  (off by default) and bot chat. The game screen shows original SVG
+  avatars (`BotAvatar.tsx`, 20 drawn creatures), clocks, thinking
+  indicator, chat line, hint arrow on the board, draw offers (the bot
+  accepts when it is down material), resign, takeback, flip, new game
+  and change bot.
+- Engine policy by level: level 1 Skill Level 0-2 + depth 1-2 + 25-40%
+  mistakes; level 2 UCI_LimitStrength + UCI_Elo 1320 (the engine minimum)
+  + depth 3-5; level 3 UCI_Elo 1360-1600 + movetime 200-420 ms;
+  level 4 UCI_Elo 1750-2200 + movetime 500-900 ms; level 5 full strength
+  + movetime cap 800-1500 ms.
+- Desktop production build now loads the app from `app://ply64/` (custom
+  protocol in Electron) instead of `file://`, so the engine worker and
+  WASM load under the strict CSP (D-023).
+- CSP: `script-src 'self' 'wasm-unsafe-eval'` and `worker-src 'self'`;
+  `'wasm-unsafe-eval'` is required to compile WebAssembly.
+- Tests: 25 new unit tests (UCI parsing, roster rules per level, mistake
+  and random selection, thinking time, opening book, practice rating);
+  42 tests pass in total.
+- Docs: DECISIONS D-022 to D-025; third-party licences (Stockfish.js
+  19.0.2 GPL-3.0 with file hashes; chess-openings CC0); README routes.
 
 ## Phase 2: what was done
 
@@ -107,6 +152,14 @@ Phase 3 (bots with Stockfish) has not started.
 | 2 | Drag frame intervals | avg 16.7 ms, p50 16.7 ms, p95 16.8 ms, max 16.8-33.4 ms, 0 frames over 34 ms | Same runs |
 | 2 | Unit tests | 17 of 17 pass (rules perft, clocks, theme, board settings) | `npm test` |
 | 2 | Functional board checks in Electron | drag move, click-click move, legal dots, clocks, takeback, flip, promotion picker, arrow, resign dialog, new game, settings persistence; 0 page errors | CDP script against the production build |
+| 3 | Initial JS (gzip) | 94.3 kB | `npm run build:web` (`index-*.js`); engine excluded, loaded on demand |
+| 3 | Initial CSS (gzip) | 7.5 kB | `npm run build:web` |
+| 3 | Bot route chunks (gzip) | 9.1 kB BotGamePage, 3.1 kB BotAvatar, 15.0 kB shared src chunk, 16.2 kB opening book JSON | `npm run build:web` |
+| 3 | Engine download | 28.4 kB JS + 1,845,971 B WASM, only inside the worker on the first bot search (or hint) | File sizes in `apps/web/public/engine/` |
+| 3 | Level difference probe | Mate-in-1 found: L1 52%, L2 92%, L3 96%, L4 96%, L5 100%. Average reply: 5, 13, 268, 730, 1228 ms | Node probe of the vendored Stockfish with each level's options, 5 mate positions x 5 rolls per level |
+| 3 | Bot game checks in Electron (production, `app://`) | 27 of 27 checks: setup, 20 bots, play as White and Black, engine reply and hint arrow, takeback, resign, practice rating, chat on/off, takebacks off, level 5 reply, 0 page errors | CDP script against the production build |
+| 3 | Bot game checks in web build (Edge headless, `vite preview`) | 8 of 8: CSP, no cross-origin isolation needed, engine worker and hint arrow, bot game, 0 page errors | CDP script against `vite preview` |
+| 3 | Unit tests | 42 of 42 pass (was 17; +25 for UCI, bots, bot logic, opening book, practice rating) | `npm test` |
 
 Notes: the board frame-rate run used the dev PC, not the exact low-end
 reference PC (D-021). Lighthouse is re-measured when a phase changes the
@@ -118,11 +171,12 @@ None.
 
 ## Next step
 
-Phase 3: bots with Stockfish. Web Worker, UCI layer with queue and
-cancel, lite single-thread WASM build loaded on demand, 20 bots in five
-levels with original avatars, opening book, human-like timing and
-mistakes, level picker and "Play vs Bot" screen (local and offline),
-plus unit tests for the bot logic.
+Phase 4: accounts and security. This needs a free Supabase project
+first (URL and anon key in env vars, never in the repo), then migrations
+with RLS, email and Google sign-in (with the desktop deep link flow),
+email verification, Turnstile, password reset, basic profile, TOTP 2FA
+with recovery codes, the Security page with sessions, the optional phone
+field and guest mode.
 
 ## Notes for the next phase
 
@@ -134,3 +188,17 @@ plus unit tests for the bot logic.
   the OneDrive path. Warm starts take under 1 s.
 - Electron pauses `requestAnimationFrame` while the window is minimized
   or hidden; CDP-driven board checks need a visible window.
+- The desktop production build is served from `app://ply64/` now, not
+  `file://` (D-023). `isAllowedUrl` accepts only that origin in
+  production.
+- The engine files in `apps/web/public/engine/` are copied as-is from the
+  `stockfish` 19.0.2 package (`package/bin/stockfish-19-lite-single.js`
+  and `.wasm`). Do not edit them; the file must stay a classic script
+  (not an ES module) because it is loaded as a Web Worker.
+- Rebuild the opening book with `node scripts/build-opening-book.mjs`
+  (downloads the CC0 TSVs from GitHub) or pass a local folder.
+- Phase 4 needs a free Supabase project. Permission to create it under
+  the user's email was given, but the service lookup returned no
+  Supabase provisioning option. Create the project by hand (or try the
+  lookup again next session). Keep the service_role key out of the
+  client and out of the repo.

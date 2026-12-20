@@ -16,4 +16,6 @@ paths = [
 ]
 regexes = [
   '''SHA256:crxJxY6UWHGq71l1YOL\+RwsQ1t8BaYkHcYBlINNcb2s''',
+  # localStorage key name, not a credential (flagged by generic-api-key).
+  '''ply64\.practice''',
 ]

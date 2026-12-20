@@ -51,6 +51,8 @@ export interface BoardViewProps {
   onMove: (from: Square, to: Square, promotion?: string) => void;
   labels: BoardLabels;
   onLowFps?: () => void;
+  /** Extra arrows drawn above the board, for example a hint arrow. */
+  extraArrows?: { from: Square; to: Square }[];
 }
 
 interface DragState {
@@ -172,6 +174,7 @@ export function BoardView({
   onMove,
   labels,
   onLowFps,
+  extraArrows,
 }: BoardViewProps) {
   const store = useBoardStore();
   const settings: BoardSettings = store;
@@ -785,6 +788,8 @@ export function BoardView({
   const isDarkSquare = (square: Square) =>
     ((square.charCodeAt(0) - 97 + Number(square[1]) - 1) % 2 === 0);
 
+  const shownArrows = extraArrows ? [...arrows, ...extraArrows] : arrows;
+
   let promotionLayout: { left: string; top: string } | null = null;
   if (promotion) {
     const { col, row } = squareToCoords(promotion.to, orientation);
@@ -875,13 +880,13 @@ export function BoardView({
         ) : null}
       </div>
 
-      {arrows.length > 0 ? (
+      {shownArrows.length > 0 ? (
         <svg
           viewBox="0 0 8 8"
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         >
-          {arrows.map((arrow) => {
+          {shownArrows.map((arrow, index) => {
             const from = squareToCoords(arrow.from, orientation);
             const to = squareToCoords(arrow.to, orientation);
             const x1 = from.col + 0.5;
@@ -900,7 +905,7 @@ export function BoardView({
             const rightX = baseX + uy * 0.2;
             const rightY = baseY - ux * 0.2;
             return (
-              <g key={`${arrow.from}-${arrow.to}`} opacity={0.8}>
+              <g key={`${arrow.from}-${arrow.to}-${index}`} opacity={0.8}>
                 <line
                   x1={x1}
                   y1={y1}

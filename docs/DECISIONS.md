@@ -269,3 +269,89 @@ Each entry states the context, the decision and the consequence.
   16 GB RAM, HDD, Windows 10) was not available. A low-end check with
   the Effects quality suggestion stays on the Phase 10 performance pass.
 
+## D-022 Stockfish build, worker and UCI layer
+
+- **Decision:** Ship the Stockfish 19 Lite single-threaded WASM build
+  (from the `stockfish` 19.0.2 npm package, GPL-3.0) as two static files
+  in `apps/web/public/engine/` together with its license text. The
+  multi-thread build is not shipped. The engine loads lazily, only in a
+  Web Worker created on the first bot search or hint. The npm package
+  itself (about 205 MB) is not a project dependency; the two lite files
+  were copied with `scripts`-free manual steps, and their SHA-256 hashes
+  are recorded in `docs/THIRD_PARTY_LICENSES.md`.
+- **Worker client:** `packages/app/src/engine/EngineClient.ts` speaks
+  UCI over the worker: handshake (`uci` / `uciok`, `isready` / `readyok`),
+  command queue, `setoption` for Skill Level, UCI_LimitStrength, UCI_Elo
+  and MultiPV, `position fen`, `go depth` / `go movetime`, `stop`
+  cancellation with a 2 s grace, a load timeout (25 s), a hard search
+  timeout and a clear failure path. The hook falls back to a random
+  legal move when the engine cannot start, and the UI says so honestly.
+- **Single-thread choice:** It needs no COOP/COEP headers and works on
+  the static web host and under the Electron CSP. `crossOriginIsolated`
+  stays false.
+- **CSP:** Production CSP is now `script-src 'self' 'wasm-unsafe-eval'`
+  and `worker-src 'self'` (D-015). `'wasm-unsafe-eval'` is required to
+  compile the WASM module; no other script source is added.
+- **Docs:** Because the browser build ships GPL-3.0 Stockfish, the whole
+  app stays GPL-3.0-or-later (D-004).
+
+## D-023 Desktop production pages on app://
+
+- **Context:** The production Electron window loaded `file://`. Web
+  Workers and `fetch` of the `.wasm` file are unreliable from opaque
+  `file://` origins under the strict CSP, and the engine must work
+  offline on desktop.
+- **Decision:** Register a privileged `app` scheme before `app.whenReady`
+  and serve `apps/web/dist` from `app://ply64/` with a small `protocol.handle`
+  file server (path traversal check, MIME types for html/js/css/json/svg/
+  fonts/wasm). The window loads `app://ply64/index.html`; `isAllowedUrl`
+  accepts only that origin in production. Dev still uses the Vite server.
+- **Consequence:** The desktop and web builds share the same origin-style
+  behaviour: worker, WASM, CSP and future Supabase calls all see a normal
+  secure origin. No remote content is loaded.
+
+## D-024 Bot system
+
+- **Roster:** 20 original bots in `packages/core/src/bots.ts`, four in
+  each of five levels, each with a name, tagline, style, approximate
+  rating, chat lines and an original SVG avatar (`BotAvatar.tsx`).
+- **Levels:** L1 Skill Level 0-2 + depth 1-2 + 25-40% mistakes +
+  optional random legal moves; L2 UCI_LimitStrength + UCI_Elo 1320 (the
+  lowest value Stockfish 19 accepts) + depth 3-5 + 12-20% mistakes;
+  L3 UCI_Elo 1360-1600 + movetime 200-420 ms + 8-10% mistakes; L4
+  UCI_Elo 1750-2200 + movetime 500-900 ms + 4.5-6% mistakes; L5 full
+  strength + movetime cap 800-1500 ms + 1.5-3% mistakes.
+- **Mistakes:** The engine is asked for 2-3 MultiPV lines. With the bot's
+  mistake probability, `selectBotMove` picks the second (or sometimes
+  third) line instead of the best. Beginner bots can also pick any legal
+  move.
+- **Timing:** A human-like delay is added on top of engine time: shorter
+  in the opening and on book moves, longer in complex or sharp positions
+  (legal move count, check, captures). The bot never exceeds its own
+  clock.
+- **Opening book:** `packages/app/src/data/openingBook.json` with 3,189
+  lines (up to 12 plies) from lichess-org/chess-openings (CC0), built by
+  `scripts/build-opening-book.mjs`. Bots follow it with a per-bot
+  willingness, and moves are weighted by style (aggressive/tactical,
+  positional, solid, balanced).
+- **Options and offline:** colour, time control, time odds, takebacks,
+  hints (off by default), bot chat. Bots always play offline; the engine
+  files are part of the local build.
+- **Practice rating:** Bot games update a local practice rating stored in
+  `localStorage` under `ply64.practice` (start 800, K 32 for the first
+  10 games then 16). It is separate from online ratings and never sent
+  anywhere.
+- **Draw offers:** The bot accepts when it is down at least a minor piece
+  in material; otherwise it declines.
+
+## D-025 Measured level differences
+
+- **Method:** A Node probe ran the vendored Stockfish with the exact
+  options of one bot per level on five mate-in-1 positions (five roll
+  samples per position, same selection logic as the app).
+- **Result:** Mate-in-1 found: L1 52%, L2 92%, L3 96%, L4 96%, L5 100%.
+  Average reply time: 5, 13, 268, 730 and 1228 ms. The levels differ in
+  strength and in timing.
+- **Limit:** This is a small sample on the dev PC, not a full tournament
+  or a test on the low-end reference PC.
+
